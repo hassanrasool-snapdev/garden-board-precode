@@ -4,7 +4,7 @@ status: approved
 owner: user
 risk_level: medium
 feature_link: Product Discovery Validation
-features_status: not compiled
+features_status: compiled
 related_prds: []
 ---
 
@@ -31,7 +31,7 @@ Last updated: 2026-05-28
 ## Feature Link
 
 - Feature: `Product Discovery Validation`
-- `FEATURES.md` status: `not compiled`
+- `FEATURES.md` status: `compiled`
 - Related PRDs: `none`
 
 ## Source Inputs

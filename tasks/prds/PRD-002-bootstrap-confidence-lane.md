@@ -4,7 +4,7 @@ status: approved
 owner: user
 risk_level: medium
 feature_link: First-Run Confidence + Bootstrap v1
-features_status: not compiled
+features_status: compiled
 related_prds: []
 ---
 
@@ -33,7 +33,7 @@ Last updated: 2026-05-28
 ## Feature Link
 
 - Feature: `First-Run Confidence + Bootstrap v1`
-- `FEATURES.md` status: `not compiled`
+- `FEATURES.md` status: `compiled`
 - Related PRDs: `none`
 
 ## Source Inputs

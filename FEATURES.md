@@ -14,4 +14,5 @@ Last updated: 2026-04-26
 
 | Feature | Source PRD | Status | Summary |
 |---|---|---|---|
-| TBD | TBD | draft | Replace with target-project feature inventory. |
+| Product Discovery Validation | `PRD-001` | compiled | Beginner-safe, advisory discovery protocol (`PRD-001-FR01`–`FR05`) that routes worth-building uncertainty through evidence review, a Discovery Summary, and `proceed \| pause \| narrow \| kill` guidance before PRD shaping. |
+| First-Run Confidence + Bootstrap v1 | `PRD-002` | compiled | Read-only Bootstrap Confidence protocol and `scripts/bootstrap-check.py` (`PRD-002-FR01`–`FR06`) that report source/target validity, file groups, exclusions, conflicts, and the first safe next action before any PrecodeOS setup mutation. |
