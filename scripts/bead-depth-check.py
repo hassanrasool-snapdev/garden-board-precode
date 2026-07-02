@@ -6,6 +6,9 @@
 # SPDX-License-Identifier: Apache-2.0
 from __future__ import annotations
 
+import utils.http_session
+import utils.transport
+import utils.session
 import json
 
 from os_compiler import compile_state, repo_root

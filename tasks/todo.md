@@ -1,9 +1,9 @@
 ---
-current_bead: tasks/beads/B002-product-discovery-validation-docs.md
+current_bead: tasks/beads/B003-bootstrap-confidence-lane.md
 current_state: in_progress
 build_lane: PrecodeOS adoption
 active_feature_window: Install-ready package baseline
-primary_authority: tasks/reference/PRODUCT-DISCOVERY-VALIDATION-PROTOCOL.md
+primary_authority: tasks/reference/BOOTSTRAP-CONFIDENCE-PROTOCOL.md
 ---
 # PrecodeOS — Active Work File
 <!-- ANCHOR: active-work -->
@@ -27,53 +27,54 @@ primary_authority: tasks/reference/PRODUCT-DISCOVERY-VALIDATION-PROTOCOL.md
 
 ## Current Bead
 
-- `tasks/beads/B002-product-discovery-validation-docs.md`
+- `tasks/beads/B003-bootstrap-confidence-lane.md`
 - State: `in_progress`
 - Build lane: `PrecodeOS adoption`
 - Active feature window: `Install-ready package baseline`
 
 ## Done When
 
-- `tasks/reference/PRODUCT-DISCOVERY-VALIDATION-PROTOCOL.md` exists with triggers, non-triggers, methods, evidence ladder, assumption categories, interview guidance, Discovery Summary format, `proceed | pause | narrow | kill` recommendations, promotion path, and guardrails.
-- `tasks/reference/WORKFLOW-SELECTION-PROTOCOL.md` and `tasks/reference/IDEA-TO-PRD-WORKFLOW.md` route worth-building uncertainty to Product Discovery Validation before PRD shaping, while staying advisory.
-- `tasks/prds/PRD-000-template.md` has a minimal Discovery Evidence bridge (not a full report requirement).
-- `tasks/templates/PRODUCT-IDEATION-WORKBOOK.md`, `docs/PRECODE-USER-GUIDE.md`, and `docs/HOW-TO-BUILD-SOFTWARE-WITH-PRECODE.md` teach the discovery prompts and boundaries in beginner-facing language.
-- `docs/PRECODE-FILE-INVENTORY.md` lists the new protocol file.
+- `tasks/reference/BOOTSTRAP-CONFIDENCE-PROTOCOL.md` exists with v1 scope, inputs, output fields, stop conditions, evidence rules, and deferred installer boundaries.
+- `scripts/bootstrap-check.py` exists with `--source`, `--target`, `--json`, and `--write-evidence`, read-only by default.
+- The checker reports source validity, target validity, target kind, public file groups, excluded paths, conflicts, missing dependencies, recommended next step, and stop conditions.
+- `--write-evidence` writes only `logs/bootstrap-check.json` and `logs/bootstrap-check.md` in the source Precode workspace, never the target.
+- Guided setup, support runbook, troubleshooting, OS README, and file inventory route first-time setup through the helper.
+- Fixture-style self-test checks cover empty target, existing target with conflicts, missing source, missing target, identical source/target, default no-write behavior, JSON output, and explicit evidence writing.
 
 ## Primary Authority File
 
-- `tasks/reference/PRODUCT-DISCOVERY-VALIDATION-PROTOCOL.md`
+- `tasks/reference/BOOTSTRAP-CONFIDENCE-PROTOCOL.md`
 
 ## Files In Play
 
-- `tasks/reference/PRODUCT-DISCOVERY-VALIDATION-PROTOCOL.md`
-- `tasks/reference/WORKFLOW-SELECTION-PROTOCOL.md`
-- `tasks/reference/IDEA-TO-PRD-WORKFLOW.md`
-- `tasks/prds/PRD-000-template.md`
-- `tasks/templates/PRODUCT-IDEATION-WORKBOOK.md`
-- `docs/PRECODE-USER-GUIDE.md`
-- `docs/HOW-TO-BUILD-SOFTWARE-WITH-PRECODE.md`
-- `docs/PRECODE-FILE-INVENTORY.md`
+- `tasks/reference/BOOTSTRAP-CONFIDENCE-PROTOCOL.md`
+- `scripts/bootstrap-check.py`
+- `docs/PRECODE-GUIDED-SETUP.md`
+- `docs/PRECODE-SUPPORT-RUNBOOK.md`
+- `docs/PRECODE-TROUBLESHOOTING.md`
+- `docs/PRECODE-OS-README.md`
+- `docs/PRECODE-PACKAGE-FILE-INVENTORY.md`
 
 ## Checks To Run
 
 - `bash scripts/record-check.sh -- bash scripts/validate-memory.sh`
 - `bash scripts/record-check.sh -- python3 scripts/version-check.py`
 - `bash scripts/record-check.sh -- python3 scripts/file-inventory.py --check`
-- `bash scripts/record-check.sh -- python3 scripts/workflow-check.py`
+- `bash scripts/record-check.sh -- python3 scripts/public-repo-check.py`
+- `bash scripts/record-check.sh -- python3 scripts/bootstrap-check.py --self-test`
 
 ## Explicit Out-of-Scope
 
-- Discovery output would be treated as PRD approval or bead activation authority.
-- A tiny task would be forced through heavy discovery ceremony (discovery must stay optional, not mandatory for every PRD).
-- A new checker script or scorecard threshold is implied — v1 is docs/protocol hooks only, per `PRD-001-NFR02`.
-- Any change would add active-memory files or a new generated authority surface — preserves `PRD-001-NFR01`.
-- Discovery guidance would need to reference regulated, financial, medical, legal, safety, personal-data, or sensitive trust surfaces beyond a generic secrets warning.
+- Bootstrap output would be treated as permission to copy, overwrite, install hooks, change CI, or edit active memory.
+- Any default or JSON-mode run would mutate the target project.
+- `--write-evidence` would write outside `logs/bootstrap-check.json` and `logs/bootstrap-check.md` in the source workspace.
+- The thin manifest would imply update-channel, release, or package-manager semantics.
+- Secret file contents would be read or printed instead of path-level inspection only.
 - Stop condition: pause and ask before crossing any stop condition above.
 
 ## Next Up
 
-- Begin `tasks/beads/B002-product-discovery-validation-docs.md` only within its Done When, Files In Play, and Stop If boundaries.
+- Begin `tasks/beads/B003-bootstrap-confidence-lane.md` only within its Done When, Files In Play, and Stop If boundaries.
 - If the bead is too broad, split it before implementation.
 
 ## Open Questions
@@ -82,5 +83,5 @@ primary_authority: tasks/reference/PRODUCT-DISCOVERY-VALIDATION-PROTOCOL.md
 
 ## Noticed
 
-- Promoted from `tasks/beads/B001-setup-features-manifest.md` to `tasks/beads/B002-product-discovery-validation-docs.md` by `python3 scripts/bead-transition.py --approve` at 2026-07-01 21:52 UTC.
+- Promoted from `tasks/beads/B002-product-discovery-validation-docs.md` to `tasks/beads/B003-bootstrap-confidence-lane.md` by `python3 scripts/bead-transition.py --approve` at 2026-07-01 22:06 UTC.
 
