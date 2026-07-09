@@ -9,8 +9,8 @@
 Creator: Dan Sears / Recode
 License: Apache-2.0
 Copyright: © 2026 Dan Sears / Recode
-Document version: v0.1.5
-Last updated: 2026-05-11
+Document version: v0.1.15
+Last updated: 2026-06-23
 
 ## Purpose
 
@@ -75,7 +75,43 @@ Review input is useful but not enough by itself:
 
 Review input becomes evidence only after it is recorded, accepted, or promoted.
 
+Accessibility advisory review is opt-in. Use the Accessibility Advisor Fit Interview when the user is unsure whether accessibility review is needed, when an owner file asks for it, or when a review/release decision depends on accessibility confidence. Do not infer an accessibility gate from every UI or interface file. If the advisor is invoked, record the advisory shape in Closeout Evidence or release evidence:
+
+```text
+Accessibility advisory:
+- Invocation decision:
+- Target:
+- Automated check evidence:
+- Manual review notes:
+- Unresolved findings:
+- Acceptance risk:
+```
+
+Automated accessibility checks are useful when available, but they are not legal compliance proof. Manual review notes and unresolved findings remain review input until recorded in Closeout Evidence, promoted into an owner file or follow-up bead, or accepted by the user through normal review.
+
 Use `tasks/reference/SESSION-COMPLETION-HANDOFF-PROTOCOL.md` when deciding whether evidence is complete enough for review, closeout, handoff, or transition proposal.
+
+Use `tasks/reference/RELEASE-READINESS-PROTOCOL.md` when proof is being prepared for user-project shipping, deployment readiness, smoke evidence, browser/manual release checks, docs freshness, rollback or blocked escape, or post-release review. Release readiness does not weaken sensitive-surface gates or approve release actions.
+
+For release-relevant work, proof should trace the requirement or behavior being shipped to the evidence lane and recorded source that proves it. The trace can live in Closeout Evidence, a release-readiness note, or a Release Candidate Evidence Profile. If the requirement or behavior proven, evidence lane, recorded source, smoke path, docs/support freshness, rollback or blocked escape, approvals still required, or decision state is unclear, treat the work as `needs evidence` before release review. This is an evidence-quality warning, not release approval, review acceptance, or generated proof.
+
+For non-release work, use a compact requirement-to-proof trace when acceptance confidence depends on a specific requirement, bug behavior, or acceptance criterion. The trace can live in a PRD Acceptance Oracle Matrix, bead body, Closeout Evidence, or review note:
+
+```text
+Requirement-to-proof trace:
+- Requirement, bug behavior, or acceptance criterion:
+- Evidence lane: static | unit | integration | browser | manual | external
+- Recorded source:
+- What this proves:
+- What this does not prove:
+- Remaining uncertainty:
+```
+
+Use the trace to explain evidence, not to create proof. A generated test, generated property, trace table, screenshot, browser note, AI critique, external status summary, or generated report is not complete proof by itself. It becomes evidence only when tied to recorded checks, structured manual verification, Closeout Evidence, accepted review, or a promoted follow-up path. Tiny docs-only or low-risk work does not need traceability ceremony unless proof drift would affect acceptance confidence.
+
+Use `tasks/reference/RALPH-LOOP-PROTOCOL.md` when the active bead is testable enough for bounded retry against a validator set. Ralph attempt results are evidence inputs; they do not replace recorded checks, closeout evidence, review, or acceptance.
+
+Use `tasks/prds/PRD-023-implemented-bead-reversal-workflow.md` when proof is needed for a reversal bead. A Git revert, deleted code path, restored file, or manual undo is review input until the reversal bead records checks and manual verification. Reversal proof should show the intended behavior is restored or superseded and the named preserved behavior still works.
 
 ## Minimum Expectations
 
@@ -89,14 +125,24 @@ Use the smallest proof that controls the risk.
 | UI work | `browser` or manual visual verification in addition to static checks |
 | API, data, auth, or integration work | `integration`, explicit manual approval gates, and rollback or blocked escape path |
 | Deployment, migration, payments, security, or destructive work | user-approved sensitive-surface gate, `external` or manual verification, and rollback or escape path |
+| Release-relevant user-project work | release-readiness note, smoke evidence, docs freshness when relevant, manual or browser verification when needed, and explicit approval before release action |
+| Reversal or supersession of implemented work | superseded bead, reversal target, reversal reason, preserved behavior, recorded checks, manual verification, and explicit review decision |
 
 `validate-memory.sh` is necessary for Precode integrity, but it is not sufficient proof for every bead.
 
-Adaptive-depth metadata should raise verification expectations when risk rises. `high-risk` and `multi-system` beads should usually include manual, integration, browser, or external evidence; `human-only` beads should name the human approval or manual action; `bounded-afk` beads need bounded files in play, explicit checks, and stop conditions.
+Stable-fix eligibility requires recorded proof, not just a declared check. When `scripts/next-step.py --json` reports `stable_fix_eligibility.classification` as `needs_evidence`, record the narrowest check that proves the owner-file repair, then reassess before accepting the work. A passing `eligible_stable_fix` classification is still advisory; it does not replace Closeout Evidence, review, user approval, release readiness, or sensitive-surface gates.
 
-`python3 scripts/files-in-play-check.py` is an advisory guardrail that compares current Git changes to the active bead `files_in_play`. Out-of-scope warnings should be resolved by narrowing the work, splitting a follow-up bead, or explaining generated evidence before acceptance.
+For Bugfix Spec Lane work, this protocol owns the regression-proof expectation: proof must show both sides of the repair, that the named defect is fixed and the named unchanged behavior still holds. For code-changing bugfixes, prefer a failing-first check that fails for the defect before the repair, or a characterization check that pins existing behavior before the change. If failing-first or characterization proof is not practical, record why and use the narrowest available static, unit, integration, browser, or manual verification that covers current behavior, expected behavior, and unchanged behavior.
 
-The guardrail can also classify a proposed command with `--command "<command summary>"` and can show an optional advisory edit lock with `--edit-lock`. These checks should reduce beginner confusion by saying `continue`, `approval needed`, or `stop`; they do not grant command approval, enforce filesystem permissions, or replace sensitive-surface gates.
+Ralph can reduce false-done risk by rerunning validators and recording failures, but a passing Ralph summary is still not acceptance. The closeout and review decision must name the evidence that proves the bead's done-when target.
+
+Adaptive-depth metadata should raise verification expectations when risk rises. `high-risk` and `multi-system` beads should usually include manual, integration, browser, or external evidence; `human-only` beads should name the human approval or manual action; `bounded-afk` beads need bounded files in play, explicit checks, and stop conditions. If `python3 scripts/bead-depth-check.py` warns about weak proof, do not accept the bead from static validation alone unless the bead records why static proof is enough for the actual risk.
+
+`python3 scripts/files-in-play-check.py` is an advisory guardrail that compares current Git changes to the active bead `files_in_play`. Out-of-scope warnings should be resolved by classifying each changed path as generated evidence, current-bead work that needs explicit scope approval, follow-up bead work, or user-owned revert work before acceptance.
+
+The guardrail can also classify a proposed command with `--command "<command summary>"` and can show an optional advisory edit lock with `--edit-lock`. These checks should reduce beginner confusion by saying `continue`, `approval needed`, or `stop`; they do not grant command approval, enforce filesystem permissions, or replace sensitive-surface gates. A `continue` classification for local mutation still depends on the command staying inside `files_in_play` and avoiding dependency, migration, sensitive, external, or destructive side effects unless those are explicitly approved by the active bead and user.
+
+Use `tasks/reference/OS-INTEGRITY-PROTOCOL.md` when the risky surface is PrecodeOS itself: active memory, protocols, maintained scripts, hooks, adapters, package docs, or public/private boundary files. `scripts/os-integrity-check.py` and `scripts/os-checkpoint.py` protect OS-owned source surfaces with explicit scoped checkpoints; they do not replace `files_in_play` checks for normal app work.
 
 ## Test Strategy
 
@@ -180,5 +226,6 @@ Generated health or audit reports may warn when:
 - adaptive-depth fields are missing or inconsistent with the bead's risk
 - sensitive-surface work lacks approval, manual verification, rollback, or blocked escape notes
 - generated tests, screenshots, or external status are treated as proof without recorded evidence
+- Git revert or undo operations are treated as reversal proof without recorded checks, manual verification, preserved-behavior review, and acceptance
 
 These warnings are generated evidence only. They must not choose the next task or approve a transition.

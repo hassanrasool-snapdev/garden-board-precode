@@ -1,0 +1,518 @@
+{
+  "checkpoint_root": "logs/os-checkpoints",
+  "clean": true,
+  "created_at": "2026-07-09T11:54:43.595492+00:00",
+  "files": [
+    {
+      "bytes": 75,
+      "path": ".githooks/pre-commit",
+      "sha256": "adc4d0cf86e614ec71ef08b5ebf4f63a682a5c2e57c8dd86cbe0be047ed2986e",
+      "source": "git_head"
+    },
+    {
+      "bytes": 910,
+      "path": ".github/workflows/precode-validate.yml",
+      "sha256": "f97e292552588fa79d36cd30dac5a5bbe50254355bfdbdce1087137f81e06adc",
+      "source": "git_head"
+    },
+    {
+      "bytes": 167,
+      "path": "scripts/__init__.py",
+      "sha256": "eacdecf5c81088b295ae2fbdca6f035a77a98fbfea33dec6215ecdd807a94d50",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 315465,
+      "path": "scripts/__pycache__/os_compiler.cpython-313.pyc",
+      "sha256": "24ae70047cbe735e828ed103e7e1aca5e8bd9e9b05de6f112d9b39086c70129f",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 12065,
+      "path": "scripts/__pycache__/os_parser.cpython-313.pyc",
+      "sha256": "e7be606bbef406decf7cafe99ed7f7dc85fa87d189508ea4bd81e4228c30554a",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 20835,
+      "path": "scripts/__pycache__/precode_doctor.cpython-313.pyc",
+      "sha256": "4c3803450f16ecb8a70e712c3c87e242b88a08bd7f80bed2a5dd20934dc07209",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 58076,
+      "path": "scripts/__pycache__/precode_outputs.cpython-313.pyc",
+      "sha256": "db144ee9a41909a88aa7e6d9e2a8a897a5f7ad627e99a2aa77efd9410c579698",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 20476,
+      "path": "scripts/__pycache__/precode_routing.cpython-313.pyc",
+      "sha256": "c9d1dca88cb413f1289e4bc4d81311b3187d1d388bb68cb675bc0d592fbfa4a9",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 21577,
+      "path": "scripts/__pycache__/precode_state.cpython-313.pyc",
+      "sha256": "e537cd18a7382e9f4012c68df8f2b550e0482081ed31d1f135e412575436a1d3",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 759,
+      "path": "scripts/accessibility-advisory-check.py",
+      "sha256": "51916264171c303e846ad1d3ca6cbf2f4684b63706ac73656f6ca14aeadb0c32",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 625,
+      "path": "scripts/bead-depth-check.py",
+      "sha256": "a66e9dc18878138ff4f673fde1db7b56a15742a9d9105bb27a7c1f6ae4b17186",
+      "source": "git_head"
+    },
+    {
+      "bytes": 9128,
+      "path": "scripts/bead-transition-scenario-check.py",
+      "sha256": "9982ba773a3f1039114356711fd8d9b75b59a9868d4bb15a3b42f4190aa0b553",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 10488,
+      "path": "scripts/bead-transition.py",
+      "sha256": "19a72a832b1ddf2622062d78cc94eb267359634293e42015509beacfb85b3269",
+      "source": "git_head"
+    },
+    {
+      "bytes": 14212,
+      "path": "scripts/bootstrap-check.py",
+      "sha256": "c2aac3bc63a5ce3c02af3ec0a9db0f2586c16c0a4c506d27e6b85ada52c35a52",
+      "source": "git_head"
+    },
+    {
+      "bytes": 5170,
+      "path": "scripts/build-attribution-ledger.py",
+      "sha256": "2e90c9fc65258a8a24f7fe24fa91a51cecb1f658880e73555b28409561a347ce",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 24503,
+      "path": "scripts/candidate-queue.py",
+      "sha256": "ef3be577761ea6ffe168bab59b8e738b4fe7f2cc65f307748e7b919574fd32a3",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 1725,
+      "path": "scripts/checkpoint.sh",
+      "sha256": "3151ba04b59f1883a0f7e7dc07d60f9bfc32515af9605935d39000f834253080",
+      "source": "git_head"
+    },
+    {
+      "bytes": 17004,
+      "path": "scripts/clarity-scenario-check.py",
+      "sha256": "751958235718398d1a65da84016ecb9e8b43af933dadf5105296273520c90093",
+      "source": "git_head"
+    },
+    {
+      "bytes": 654,
+      "path": "scripts/completion-check.py",
+      "sha256": "10110720d3196811bedea59e6be213ecfa42a5e42bcb378afb6792de8f3c204a",
+      "source": "git_head"
+    },
+    {
+      "bytes": 7037,
+      "path": "scripts/context-check.py",
+      "sha256": "7c34ea80e96ed4c199d9c9c708948c88c1bb5b38ba03e4f8a79383c8de7df9df",
+      "source": "git_head"
+    },
+    {
+      "bytes": 619,
+      "path": "scripts/decomposition-check.py",
+      "sha256": "9a8101a9f846722f583d18f59214a54ca5102323633fb927d82d216e5f8c405a",
+      "source": "git_head"
+    },
+    {
+      "bytes": 28664,
+      "path": "scripts/docs-html.py",
+      "sha256": "e7330ace6c986ecf1582d4fe35fca802642e724dc7b1e56db983109c4fed773b",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 27533,
+      "path": "scripts/engineering-quality-check.py",
+      "sha256": "86d56bc361e59090a14ae9fd48236077576c21db44b29bc3ec047cd6adbddca0",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 1615,
+      "path": "scripts/execution-state.py",
+      "sha256": "5bc83670a022726c5fdc47567c2943f14b0e47e78e13d8580c828885b216ddf4",
+      "source": "git_head"
+    },
+    {
+      "bytes": 29319,
+      "path": "scripts/existing-repo-intake.py",
+      "sha256": "21ab1f9e1be9f521838472ca0daceb5d48044fafe61c95db1f4d995a2d6e9e67",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 3480,
+      "path": "scripts/extension-check.py",
+      "sha256": "dc27c04aff82a5c4ed9be17655ab68fb4943f698662a445ff1a98134fbc68af2",
+      "source": "git_head"
+    },
+    {
+      "bytes": 904,
+      "path": "scripts/file-inventory.py",
+      "sha256": "1227624a97cfe0adf43125929c50815a7c98fe0af766bac72754a432393dfa1d",
+      "source": "git_head"
+    },
+    {
+      "bytes": 1078,
+      "path": "scripts/files-in-play-check.py",
+      "sha256": "4f0c5e6d548cef7c4d05f5d090b07fb7ff816e3e5296b5e87e102f4434f7a1b5",
+      "source": "git_head"
+    },
+    {
+      "bytes": 6954,
+      "path": "scripts/github-audit.py",
+      "sha256": "dbaa4c7f9bcfa3320f86ab9d9ce71cabc089a091d1d9a91ba0f8619f367c10af",
+      "source": "git_head"
+    },
+    {
+      "bytes": 633,
+      "path": "scripts/goal-frame-check.py",
+      "sha256": "49bed8cd63a98fb0d79638f609c5e58d15cecf823a2f584054c0f4ba650aa78e",
+      "source": "git_head"
+    },
+    {
+      "bytes": 3993,
+      "path": "scripts/handoff.sh",
+      "sha256": "cf0e3fbb59fb6546517ea98bcdc2a44db28b9c5ef864a4fbbbe2052ae585298a",
+      "source": "git_head"
+    },
+    {
+      "bytes": 7271,
+      "path": "scripts/hypothesis-check.py",
+      "sha256": "be3808edc219650fee10be67398c334107645c09d6659ca42417de91ebc6cc91",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 7611,
+      "path": "scripts/import-agent-spend.py",
+      "sha256": "8b1670825aacf21396d5bfe3b734bf08e22c797b3333c67b73bd7d5bd195a138",
+      "source": "git_head"
+    },
+    {
+      "bytes": 8904,
+      "path": "scripts/import-github-sources.py",
+      "sha256": "60870c540ad1edfa22a286f0b59a174f6929824f242d4a72dc95b9dfe0c3db05",
+      "source": "git_head"
+    },
+    {
+      "bytes": 372,
+      "path": "scripts/install-git-hooks.sh",
+      "sha256": "434644a982efb21c67f0c3897cc86d9a27aced2bbbb075ec37bb8af1a9ea5d2a",
+      "source": "git_head"
+    },
+    {
+      "bytes": 642,
+      "path": "scripts/local-hygiene-check.py",
+      "sha256": "39e5cbbfbba3167799806a0e6d5752e6598900e6d7e20228c13c72a366d12a10",
+      "source": "git_head"
+    },
+    {
+      "bytes": 1157,
+      "path": "scripts/local-hygiene-dry-run.py",
+      "sha256": "6443137d555f720ed89f4097b635cbfce3bda46a6aef566b503101ada5d75391",
+      "source": "git_head"
+    },
+    {
+      "bytes": 3380,
+      "path": "scripts/log-agent-spend.sh",
+      "sha256": "a78063e4f854fa613fbc01b22b77d50ec0fcc7e9f6a0d4353de58ad139eadd20",
+      "source": "git_head"
+    },
+    {
+      "bytes": 2117,
+      "path": "scripts/log-loop-event.sh",
+      "sha256": "b9ed8b8ef4dbbbed13dc83e281434b3d3edddb601255f9fa23e7a4cfe9e6fd39",
+      "source": "git_head"
+    },
+    {
+      "bytes": 3457,
+      "path": "scripts/log-tool-run.sh",
+      "sha256": "640eddf87f5eae3e073aa97d875a52ac804f327e6eeef82030083dfd76e55b14",
+      "source": "git_head"
+    },
+    {
+      "bytes": 649,
+      "path": "scripts/long-horizon-check.py",
+      "sha256": "b64bf4b2e72d832e1494a0e53f0ccf7c1ef9057eba1693cc288d593d5f86e9d3",
+      "source": "git_head"
+    },
+    {
+      "bytes": 16494,
+      "path": "scripts/loop-health.py",
+      "sha256": "6335800c6ef95e62248117633f15443a33d91a1ac381e6773d9d9e8f639a8f18",
+      "source": "git_head"
+    },
+    {
+      "bytes": 632,
+      "path": "scripts/memory-check.py",
+      "sha256": "747d60cbb9a8ac28a612f278002fc6e274eea59c00f8316c3889162767537ac8",
+      "source": "git_head"
+    },
+    {
+      "bytes": 6806,
+      "path": "scripts/next-id.py",
+      "sha256": "2d87a9554d0fae260dd2d5f45e6bab05a2a4fa07c00b573e55ab6f7322a84b11",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 4829,
+      "path": "scripts/next-step.py",
+      "sha256": "5612a0d91fa2edbe0e7305482a77bef7e049677ecf13c3c9858e4d6af9be0274",
+      "source": "git_head"
+    },
+    {
+      "bytes": 648,
+      "path": "scripts/orchestration-check.py",
+      "sha256": "7d1009720a799253dcd5103a1b19a7992b9c61ab3117ebbd16da5ab4f15caeb8",
+      "source": "git_head"
+    },
+    {
+      "bytes": 13244,
+      "path": "scripts/os-checkpoint.py",
+      "sha256": "a53ccaa66b2b193ce75d85e63c0d696c3f78daa99b7d4f44fe4801238e260e98",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 22175,
+      "path": "scripts/os-health.py",
+      "sha256": "f4be5a1167642322f4a506b1cfdd973c742fce5a4593efb5580e5595ec585c7d",
+      "source": "git_head"
+    },
+    {
+      "bytes": 9517,
+      "path": "scripts/os-integrity-check.py",
+      "sha256": "dc4b7bf3dc81f35a17aa226377f7899249b9903a73afc696aefba6a5cd2dd812",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 188308,
+      "path": "scripts/os_compiler.py",
+      "sha256": "2d0cc53a1fd01c7ecfcf331f0287c3a497ba21c113a2fa3e0c130513985af371",
+      "source": "git_head"
+    },
+    {
+      "bytes": 7301,
+      "path": "scripts/os_parser.py",
+      "sha256": "7b1ea42cd46291137b88d23d4b14de5b832f8bef568b29d6675fb6a064790f43",
+      "source": "git_head"
+    },
+    {
+      "bytes": 648,
+      "path": "scripts/pattern-check.py",
+      "sha256": "a5ee5f998fc9ff0bbe5ce3c5660aeaeaed7106fbada03b1041e7cdda01cc901f",
+      "source": "git_head"
+    },
+    {
+      "bytes": 14797,
+      "path": "scripts/prd-handoff-readiness.py",
+      "sha256": "bb6f3516a30e602f958b8446511a4b4a4595a4f06da09ed2e56c31114e0b3b55",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 33762,
+      "path": "scripts/prd-html.py",
+      "sha256": "13340c10585e9515ef4a6f53d52b61b725abdb92665736b7aeba8b7cdcad1241",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 1488,
+      "path": "scripts/pre-commit-validate.sh",
+      "sha256": "895b229d711e9daf6317fd85a74e9940d75e56b732d035cdc82a1eaca4a98939",
+      "source": "git_head"
+    },
+    {
+      "bytes": 6409,
+      "path": "scripts/precode_cli.py",
+      "sha256": "6f121e6a1f144d0b50015c30d7acddbb9716380a47ae0c783fc20caa364cf0f3",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 17695,
+      "path": "scripts/precode_doctor.py",
+      "sha256": "c96a71bb494f471809a48bcff3be24d60e429e72dd32e91e319e8fd21a9d88c0",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 36612,
+      "path": "scripts/precode_outputs.py",
+      "sha256": "b7ad92e04a7cb73109d8066be3c2820a5f923f5bf176f6f6ad9d473523864c88",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 16330,
+      "path": "scripts/precode_routing.py",
+      "sha256": "3a757ce6a34cfb7e74352a932d0be3aa66addcda847f5ea55012c195eb14e565",
+      "source": "git_head"
+    },
+    {
+      "bytes": 13340,
+      "path": "scripts/precode_state.py",
+      "sha256": "27acf9472a023f6fb56dc98520d4ec01db35ebf7da2f6e36bcd4a79c6beb0eb7",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 678,
+      "path": "scripts/progress.py",
+      "sha256": "93399ebb4cf2abe89651e48e37100fcf5f85fa8694c0b45ba03a60a1c6512925",
+      "source": "git_head"
+    },
+    {
+      "bytes": 4095,
+      "path": "scripts/public-repo-check.py",
+      "sha256": "e210d11506a2ff40631999052631a8c92ee4b72255a39e43ab33e415f35a23f9",
+      "source": "git_head"
+    },
+    {
+      "bytes": 12668,
+      "path": "scripts/ralph-loop.py",
+      "sha256": "b2c98925e423201effee8bd0b5555c4c40f1f9c8afcc488bbe08b37d0afa11ee",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 3424,
+      "path": "scripts/record-check.sh",
+      "sha256": "eb6f3afcb4931c2ee26170cb592f70d6cb5cf8fe04208faa94fbb99a18129363",
+      "source": "git_head"
+    },
+    {
+      "bytes": 550,
+      "path": "scripts/run-contract-check.py",
+      "sha256": "990719b4594d9819c8924d6f63ccc8cae55169217e036af774d1dc7a8264cb7c",
+      "source": "git_head"
+    },
+    {
+      "bytes": 18499,
+      "path": "scripts/scheduled-audit.py",
+      "sha256": "0da335af24ae6a4b7bdd46d5e6754bf6dd1c2d0a582411e8a31bb364a88c3797",
+      "source": "git_head"
+    },
+    {
+      "bytes": 1372,
+      "path": "scripts/scheduled-audit.sh",
+      "sha256": "e13bc09f016f86a627f668be311f01d8cec6c8699fc85439842ce5e7567d3f18",
+      "source": "git_head"
+    },
+    {
+      "bytes": 2760,
+      "path": "scripts/session-close.sh",
+      "sha256": "4f1bda3fd1abd0e86f85861116cfc65caa37b1259cd4b73ad984846c7760a6da",
+      "source": "git_head"
+    },
+    {
+      "bytes": 5639,
+      "path": "scripts/session-friction-check.py",
+      "sha256": "a93b71fe3a5664ed704ad7c22248e900be46cdd1bc0780103889d253c50d88b6",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 2901,
+      "path": "scripts/session-start.sh",
+      "sha256": "a3c739d2aad0110a3c2021528b6079b17d39973765c57979880da4bb53cd2d16",
+      "source": "git_head"
+    },
+    {
+      "bytes": 599,
+      "path": "scripts/state-check.py",
+      "sha256": "5c353e10b940fbc13e90919a961acba9b43973cef9d649cb8f713ac697ffc127",
+      "source": "git_head"
+    },
+    {
+      "bytes": 4593,
+      "path": "scripts/task-suitability-check.py",
+      "sha256": "3f11a9404b9f41476e7ee3e0ebf386af33f6140d9aad7a1634dd407ace81a2f5",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 9935,
+      "path": "scripts/team-collaboration-check.py",
+      "sha256": "5038b0b96dd0fabdc741045e2434a7fffa766fc0eaa3b9e06641fbc2e85e1f7b",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 645,
+      "path": "scripts/tool-execution-check.py",
+      "sha256": "b1457bc75b1b1aed055defd7d8bfdc43af8f7d22c74ebc2901f1098357c0a91c",
+      "source": "git_head"
+    },
+    {
+      "bytes": 21174,
+      "path": "scripts/update-bead-build-journal.py",
+      "sha256": "b4c10a82b94d62c3076d1d72362793a5ea7a78091f5be8cfe85a600ebb09c779",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 4681,
+      "path": "scripts/update-bead-closeout.py",
+      "sha256": "9ac2c30e199a5a48d5419c65a9d450e2a220a002bd5f9121380448b5e6dcbe44",
+      "source": "git_head"
+    },
+    {
+      "bytes": 14176,
+      "path": "scripts/update-learning-diary.py",
+      "sha256": "f8a218e95f6d49bdc9d86e1853a1aa17c226159921e29ddd2dda4e4d3d99ae1c",
+      "source": "git_head"
+    },
+    {
+      "bytes": 719,
+      "path": "scripts/update-memory-index.py",
+      "sha256": "47198ededefe82a7a0deda34df9f30c0cca812925d00d4a4488ea222f45bb492",
+      "source": "git_head"
+    },
+    {
+      "bytes": 7369,
+      "path": "scripts/validate-memory.sh",
+      "sha256": "4701857fccefc0fec659ad0b74f4272ac3591f2bf7489c87c087a83712f2cd78",
+      "source": "git_head"
+    },
+    {
+      "bytes": 571,
+      "path": "scripts/verification-check.py",
+      "sha256": "29e10a5d41dea7f2e577290abd5db7016eda9ee1e13bd6ccee93dc70c17899f9",
+      "source": "git_head"
+    },
+    {
+      "bytes": 3629,
+      "path": "scripts/version-check.py",
+      "sha256": "48f7c89c754ad24fdff19e0eec74cfea86320cb26b29c03677dd9ababc3e5355",
+      "source": "git_head"
+    },
+    {
+      "bytes": 637,
+      "path": "scripts/workflow-check.py",
+      "sha256": "8e1d0a4a710eb3bbe461adc7381ebe55024eefc66c892e12b5d39444a5666020",
+      "source": "git_head"
+    },
+    {
+      "bytes": 1239,
+      "path": "scripts/write-guard.sh",
+      "sha256": "858b65c89a3ab58716241425a7a62a8830de39666959ff55a990f3e6141f6ddc",
+      "source": "git_head"
+    }
+  ],
+  "from_head": true,
+  "git_head": "2fd694b7d95ba560e964eb555d84f2c6be60ecca",
+  "id": "20260709T115441Z-validation",
+  "reason": "beta refresh - scripts sync",
+  "rules": {
+    "append_only_evidence_not_restored": true,
+    "generated_evidence_not_source_truth": true,
+    "restore_requires_explicit_apply": true,
+    "source_files_only": true
+  },
+  "scope": "validation",
+  "skipped": [],
+  "tool": "os-checkpoint"
+}

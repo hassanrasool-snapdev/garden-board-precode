@@ -9,8 +9,8 @@
 Creator: Dan Sears / Recode
 License: Apache-2.0
 Copyright: (c) 2026 Dan Sears / Recode
-Document version: v0.1.0
-Last updated: 2026-05-28
+Document version: v0.1.7
+Last updated: 2026-07-02
 
 ## Purpose
 
@@ -22,7 +22,7 @@ Is it clear enough to proceed with a supervised PrecodeOS setup plan?
 
 The protocol is intentionally read-only for v1. It inspects the package source and target project, names public file groups and exclusions, reports conflicts and missing dependencies, and gives the first safe next action. It does not copy files, install hooks, edit active memory, mutate CI, change package files, or write app code.
 
-Use this protocol before guided setup, support-assisted setup, or first-use troubleshooting when the source package, target project, or setup state is uncertain.
+Use this protocol before guided setup, support-assisted setup, existing repo intake, or first-use troubleshooting when the source package, target project, or setup state is uncertain.
 
 ## V1 Command
 
@@ -36,12 +36,27 @@ Optional modes:
 
 ```bash
 python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --json
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --preview-manifest
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --supervised-setup-plan
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --supervised-setup-plan --apply-supervised-setup --approve-action <SP-ID>
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --existing-project-adaptation-plan
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --upgrade-preview
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --upgrade-preview --apply-upgrade-preview --approve-action <UP-ID>
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --recovery-guidance
 python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --write-evidence
 ```
 
 Default mode prints a plain-English report and writes nothing.
 
 `--json` prints machine-readable output and writes nothing.
+
+`--preview-manifest` adds a non-mutating install/update dry-run preview with candidate setup action categories. It still writes nothing by default and does not approve setup mutation.
+
+`--supervised-setup-plan` adds the manifest preview plus a non-mutating setup checklist with action IDs, approval gates, exclusions, blockers, and validation steps. It still writes nothing by default and does not approve setup mutation.
+
+`--apply-supervised-setup` requires `--supervised-setup-plan` and one or more explicit `--approve-action <SP-ID>` flags. It copies only approved `review_copy_candidate` actions into empty or nearly empty targets. It is governed by `tasks/reference/SUPERVISED-SETUP-APPLY-PROTOCOL.md` and refuses owner-file adaptation, existing-repo mutation, overwrites, hooks, CI, app commands, app code, release channels, package-manager behavior, rollback automation, and CLI installation.
+
+`--existing-project-adaptation-plan`, `--upgrade-preview`, `--apply-upgrade-preview`, and `--recovery-guidance` are governed by `tasks/reference/BOOTSTRAP-CLOSEOUT-PROTOCOL.md`. They close the P0 bootstrap lane with non-mutating existing-project adaptation planning, ID-aware package upgrade preview, support-assisted recovery guidance, and a narrow apply path for explicitly approved missing package-owned files only. Upgrade preview must report PRD/bead identity collisions instead of marking incoming package dev PRDs or beads copyable.
 
 `--write-evidence` writes generated evidence only under the source Precode workspace:
 
@@ -69,6 +84,12 @@ Bootstrap Confidence output should include:
 
 Plain output should also remind the user that the result is generated evidence only and does not approve mutation.
 
+When `--preview-manifest` is used, output should also include an `install_update_preview` object with action categories and a next setup gate. The preview is governed by `tasks/reference/INSTALL-UPDATE-MANIFEST-PROTOCOL.md`.
+
+When `--supervised-setup-plan` is used, output should also include a `supervised_setup_plan` object. The setup plan is governed by `tasks/reference/SUPERVISED-SETUP-PLAN-PROTOCOL.md`.
+
+When `--upgrade-preview` is used, output should also include a `package_upgrade_preview` object with package-state classification, copy/action IDs, `identity_collisions`, `deferred_package_dev_identity_paths`, and the same non-authority warnings as Bootstrap Closeout. A `blocked_identity_collision` action is never copyable.
+
 ## Target Kinds
 
 Use these labels:
@@ -91,6 +112,7 @@ Public file groups:
 | File group | Include |
 |---|---|
 | Active memory | `AGENT.md`, `DECISIONS.md`, `tasks/todo.md` |
+| Candidate Queue | `CANDIDATE-QUEUE.md` |
 | Product and project owner files | `PRODUCT.md`, `PROJECT-CONTEXT.md`, `FEATURES.md`, `ACCEPTANCE.md`, `ARCHITECTURE.md`, `API.md`, `DATA-MODELS.md`, `SECURITY.md`, `CODEBASE-GUIDE.md` |
 | Public orientation docs | `README.md`, `docs/`, `CONTRIBUTING.md`, `GOVERNANCE.md`, `TRADEMARK.md`, `NOTICE`, `LICENSE` |
 | Agent shims and adapters | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `adapters/` |
@@ -100,7 +122,7 @@ Public file groups:
 
 Excluded paths:
 
-- `_maintainer/`
+- private local planning material
 - `OS-HEALTH.md`, `PRECODE-HELP.md`, `PROGRESS.md`
 - generated `logs/*.json`, `logs/*.jsonl`, `logs/*.yaml`, and generated `logs/*.md`
 - `logs/check-output/`, `logs/scheduled-audit-output/`
@@ -120,7 +142,7 @@ Use plain recommendations:
 | Source and target are identical | Stop; do not treat the package checkout as the target app. |
 | Source is not a plausible PrecodeOS package | Stop and use a clean PrecodeOS checkout. |
 | Target is empty or nearly empty | Proceed to guided setup for a new project after user approval. |
-| Target has existing project material | Review conflicts and owner-file adaptations before copying anything. |
+| Target has existing project material | Run Existing Repo Intake, then review conflicts and owner-file adaptations before copying anything. |
 | Target already has Precode active memory | Validate memory before deciding whether this is setup, repair, or update work. |
 
 ## Guardrails
@@ -135,6 +157,11 @@ Use plain recommendations:
 - It must not update `tasks/todo.md`.
 - It must not read or print secret file contents.
 - It must not treat a thin manifest as update, channel, package-manager, or release metadata.
+- It must not treat manifest preview output as copy, update, or install approval.
+- It must not treat supervised setup-plan output as copy, update, install, or owner-file adaptation approval.
+- It must not treat supervised setup apply as a broad installer, owner-file adaptation engine, update flow, rollback flow, hook installer, CI installer, package manager, release channel, or CLI.
+- It must not treat existing-project adaptation planning, upgrade preview, or recovery guidance as owner-file edit approval, package update permission, dirty-file overwrite approval, rollback approval, release-channel metadata, or package-manager behavior.
+- It must not treat upgrade apply as permission to replace dirty package files, adapt owner files, install hooks, change CI, automate rollback, or update through a package manager.
 - It must not make an installable `precode` CLI a prerequisite for normal repo-local use.
 
 ## Builder Prompt
@@ -145,4 +172,29 @@ Use the PrecodeOS checkout as the package source and my project folder as the ta
 Do not copy, edit, install hooks, change CI, or write app code.
 Tell me the source, target, target kind, public file groups, excluded files, conflicts, missing dependencies, first safe next action, and stop conditions.
 Treat the output as evidence only, not permission to mutate.
+```
+
+To see the next non-mutating setup preview, ask:
+
+```text
+Add the install/update manifest dry-run preview.
+Show candidate copy, adaptation, preserve, exclusion, blocked, and deferred actions.
+Do not copy, edit, install hooks, change CI, create active memory, run app commands, or write app code.
+```
+
+To see the next non-mutating setup checklist, ask:
+
+```text
+Add the supervised setup plan.
+Show action IDs, approval gates, exclusions, blockers, and validation steps.
+Do not copy, edit, install hooks, change CI, create active memory, run app commands, adapt owner files, or write app code.
+```
+
+To apply a reviewed fresh-project copy action, ask:
+
+```text
+Apply only the supervised setup action IDs I explicitly approve.
+Use the PrecodeOS checkout as the source and my empty or nearly empty project folder as the target.
+Do not adapt owner files, overwrite files, install hooks, change CI, run app commands, write app code, install a CLI, provide package-manager behavior, define release channels, or automate rollback.
+Show copied, skipped, blocked, and validation next steps.
 ```

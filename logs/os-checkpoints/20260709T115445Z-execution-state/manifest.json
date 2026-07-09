@@ -1,0 +1,74 @@
+{
+  "checkpoint_root": "logs/os-checkpoints",
+  "clean": true,
+  "created_at": "2026-07-09T11:54:45.492205+00:00",
+  "files": [
+    {
+      "bytes": 8772,
+      "path": "tasks/beads/B000-install-precode-kernel.md",
+      "sha256": "3a3680645374e3c3a6354f3e124e759415210a0239b2c8c744b7e8567067c5d6",
+      "source": "git_head"
+    },
+    {
+      "bytes": 8029,
+      "path": "tasks/beads/B001-setup-features-manifest.md",
+      "sha256": "ce479c102746372061cd4c1eac2241509f8a7386a89a9fb59045e32c0fe369f1",
+      "source": "git_head"
+    },
+    {
+      "bytes": 9193,
+      "path": "tasks/beads/B002-product-discovery-validation-docs.md",
+      "sha256": "4f9cd5bdd99a596e4c314d0c47009d2aea6aa5996518c0ff84f6f6dee1e3deba",
+      "source": "git_head"
+    },
+    {
+      "bytes": 9175,
+      "path": "tasks/beads/B003-bootstrap-confidence-lane.md",
+      "sha256": "097b699e7ab82d35434ea222461c29b77c817a9a3ab606252c6ec638e9435ddf",
+      "source": "git_head"
+    },
+    {
+      "bytes": 13306,
+      "path": "tasks/beads/BEAD-SCHEMA.md",
+      "sha256": "4dfebcfb1709df1deaddaf07a027e63aeedaa3ad3b85a2e1d22eb0ff0edbae45",
+      "source": "git_head"
+    },
+    {
+      "bytes": 9567,
+      "path": "tasks/prds/PRD-000-template.md",
+      "sha256": "c29a20336ba884ecb866830ee70139ad1a077a518ccefb24bc4a0f580c98b7d8",
+      "source": "git_head"
+    },
+    {
+      "bytes": 13502,
+      "path": "tasks/prds/PRD-001-product-discovery-validation.md",
+      "sha256": "18c6028c0d6fad7302efd336adb69bca6a0aed95244e4bdccf8c215f8156d22c",
+      "source": "git_head"
+    },
+    {
+      "bytes": 15786,
+      "path": "tasks/prds/PRD-002-bootstrap-confidence-lane.md",
+      "sha256": "814960315fc4fcc9c3fb45ec3e84e775afb8f0d321efa860512688276277bbd6",
+      "source": "git_head"
+    },
+    {
+      "bytes": 5027,
+      "path": "tasks/prds/PRD-SHARD-SCHEMA.md",
+      "sha256": "33c6a3a3a9ae4112609177c49f5337888eb2972634179db429bcd8f6c5f2e8fb",
+      "source": "git_head"
+    }
+  ],
+  "from_head": true,
+  "git_head": "2fd694b7d95ba560e964eb555d84f2c6be60ecca",
+  "id": "20260709T115445Z-execution-state",
+  "reason": "beta refresh - PRD/bead conflict resolution",
+  "rules": {
+    "append_only_evidence_not_restored": true,
+    "generated_evidence_not_source_truth": true,
+    "restore_requires_explicit_apply": true,
+    "source_files_only": true
+  },
+  "scope": "execution-state",
+  "skipped": [],
+  "tool": "os-checkpoint"
+}

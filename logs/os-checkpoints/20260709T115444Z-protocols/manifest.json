@@ -1,0 +1,320 @@
+{
+  "checkpoint_root": "logs/os-checkpoints",
+  "clean": true,
+  "created_at": "2026-07-09T11:54:45.080949+00:00",
+  "files": [
+    {
+      "bytes": 6979,
+      "path": "tasks/reference/AGENT-ROUTING-PROTOCOL.md",
+      "sha256": "05378ccce96fd72cdd6310b0cfc32bebc2f3f9f5bee9eb91403005a914686f74",
+      "source": "git_head"
+    },
+    {
+      "bytes": 8939,
+      "path": "tasks/reference/ARCHITECTURE-SHAPING-PROTOCOL.md",
+      "sha256": "6b941eb90f31615ac1ff7482a8b22aef80a8774d10719ed083e64177c1116957",
+      "source": "git_head"
+    },
+    {
+      "bytes": 7563,
+      "path": "tasks/reference/BEAD-BUILD-JOURNAL-PROTOCOL.md",
+      "sha256": "381953c1dcc9fc5a955d6cf23b9839af525aa05707cac2ed8080bceed09eec53",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 9192,
+      "path": "tasks/reference/BOOTSTRAP-CLOSEOUT-PROTOCOL.md",
+      "sha256": "98799c5abe20b81952bb51ff5cc340083ff8bf479c8f4af7e227aaf834e9bf13",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 6447,
+      "path": "tasks/reference/BOOTSTRAP-CONFIDENCE-PROTOCOL.md",
+      "sha256": "dbaa2d14552f5c941a9e6eb01387e659695dd4d606d3902017bcc999ad3bf01d",
+      "source": "git_head"
+    },
+    {
+      "bytes": 13838,
+      "path": "tasks/reference/CANDIDATE-QUEUE-PROTOCOL.md",
+      "sha256": "68bc67432fc57adbd2d733670d7d4940490c0aca9384e577beee9f8343a9280e",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 8489,
+      "path": "tasks/reference/CLIENT-ENGAGEMENT-INTAKE-PROTOCOL.md",
+      "sha256": "219eb83da8aed73ab84f63456e919e414d65922d286e938d9b4ce9338b03e6f6",
+      "source": "git_head"
+    },
+    {
+      "bytes": 7995,
+      "path": "tasks/reference/CONTEXT-ENGINEERING-PROTOCOL.md",
+      "sha256": "01a79a29edde994928a14ea9a0cdeba5064775552c62fb5c2abf672e39e34aca",
+      "source": "git_head"
+    },
+    {
+      "bytes": 9395,
+      "path": "tasks/reference/DECOMPOSITION-PROTOCOL.md",
+      "sha256": "5e7f7c289e1e68fd6d02034c3a4669b3a0e96b8d217d73952663038a4078f673",
+      "source": "git_head"
+    },
+    {
+      "bytes": 10675,
+      "path": "tasks/reference/ENGINEERING-QUALITY-STANDARDS-PROTOCOL.md",
+      "sha256": "8a666f85242cdd2a5e30259b55fa6e51b0ac883075cfc991041ef87484f0450f",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 8021,
+      "path": "tasks/reference/EXISTING-REPO-INTAKE-PROTOCOL.md",
+      "sha256": "0ce50d979f390ab09dc7c20aec328cd81fe5cb6d985a9a3fa8c64e395625f5b5",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 6839,
+      "path": "tasks/reference/EXTENSION-PROTOCOL.md",
+      "sha256": "0ca610702af4dfae8e7ea36d5e26a01d61252166a896d96790416b59c5185886",
+      "source": "git_head"
+    },
+    {
+      "bytes": 4311,
+      "path": "tasks/reference/GITHUB-INTEGRATION-PROTOCOL.md",
+      "sha256": "4980e2b6bff591229d02a87484c7c4db162da323acf2cc8504714cb523afb652",
+      "source": "git_head"
+    },
+    {
+      "bytes": 5562,
+      "path": "tasks/reference/GOAL-FRAME-PROTOCOL.md",
+      "sha256": "0b7291a93e4e48af5b25687db159ba9a7c16eaf30ec897d9dd57c1ecbcef593d",
+      "source": "git_head"
+    },
+    {
+      "bytes": 7091,
+      "path": "tasks/reference/HYPOTHESIS-REVIEW-PROTOCOL.md",
+      "sha256": "5a7faa62ebc34bafc56b3e0e101471efd6a8f24801ed4878d9a1ab5ab3b58870",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 26326,
+      "path": "tasks/reference/IDEA-TO-PRD-WORKFLOW.md",
+      "sha256": "68fc9ab0fd5bb3ee04f9ffbae0d1b7d79f9cbc3d05b8869dddf401a788c095a7",
+      "source": "git_head"
+    },
+    {
+      "bytes": 7556,
+      "path": "tasks/reference/INSTALL-UPDATE-MANIFEST-PROTOCOL.md",
+      "sha256": "e54fdbeb2d6b5e36e9f8bb71879358d5721e9aba019de31c6b1a3a0dec9c29bf",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 7586,
+      "path": "tasks/reference/INTENT-ORCHESTRATION-PROTOCOL.md",
+      "sha256": "6fba873b613a5514cb4f8021c084433428e9bed9b7ea4f6d529b71a610be80bb",
+      "source": "git_head"
+    },
+    {
+      "bytes": 4752,
+      "path": "tasks/reference/LEARNING-DIARY-PROTOCOL.md",
+      "sha256": "a61324409bde0d9173f3dc2c44aa74fe0e81d2af845f147299c0788bb1792e88",
+      "source": "git_head"
+    },
+    {
+      "bytes": 4575,
+      "path": "tasks/reference/LOCAL-HYGIENE-PROTOCOL.md",
+      "sha256": "862ed89ab0da62e325b8167dcf28c9e8042011d587ca3706b7efa7b1dfb90991",
+      "source": "git_head"
+    },
+    {
+      "bytes": 10795,
+      "path": "tasks/reference/LOCAL-SOURCE-INTAKE-PROTOCOL.md",
+      "sha256": "93d4bbef4ce15f211e8d2e70e38639e629541087b103aab47c9adeb5a00ff1e6",
+      "source": "git_head"
+    },
+    {
+      "bytes": 4198,
+      "path": "tasks/reference/LONG-HORIZON-PLANNING-PROTOCOL.md",
+      "sha256": "7711bb2ff7a216df71c93e369568f9d43a93a17fff13cf254ff5dfc129c094ed",
+      "source": "git_head"
+    },
+    {
+      "bytes": 5271,
+      "path": "tasks/reference/MEMORY-PROTOCOL.md",
+      "sha256": "ca4c981652307b0cf3b17b943e9a306bc9a711e4a58c2021e15eddc3b1474303",
+      "source": "git_head"
+    },
+    {
+      "bytes": 6381,
+      "path": "tasks/reference/OS-INTEGRITY-PROTOCOL.md",
+      "sha256": "eae0d66c301b12eb09fe350252c2a0d3f0712b84b3dc00214ec4a23ded8abf11",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 2036,
+      "path": "tasks/reference/PLANNING-PROTOCOL.md",
+      "sha256": "528bb8bb1571331c1cbbbc66e1277a214573d5eb46fe5f641933700e27b76491",
+      "source": "git_head"
+    },
+    {
+      "bytes": 17924,
+      "path": "tasks/reference/PRD-PROTOCOL.md",
+      "sha256": "693a23a3fd6d055cd5eb0edf00fe9edb56ae3eb0c6fe0351317a49245f7c9d6d",
+      "source": "git_head"
+    },
+    {
+      "bytes": 9204,
+      "path": "tasks/reference/PRODUCT-DISCOVERY-VALIDATION-PROTOCOL.md",
+      "sha256": "bba7956c9d09ca2d5995f80e6fb04f4c2d55655d8d010a87978e2b3683c05524",
+      "source": "git_head"
+    },
+    {
+      "bytes": 19475,
+      "path": "tasks/reference/PROMPT-PATTERNS.md",
+      "sha256": "fa24d623501a4b3e2c04deadb4479cd0a6d7724b669de34482b6be800cbc06cc",
+      "source": "git_head"
+    },
+    {
+      "bytes": 6858,
+      "path": "tasks/reference/RALPH-LOOP-PROTOCOL.md",
+      "sha256": "bda69b7ba6f38be4236e8c37b27112ff90aaf0665e78324cbb74ed1d224ea370",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 6111,
+      "path": "tasks/reference/RECOVERY-PROTOCOL.md",
+      "sha256": "7472ffa6b6c2407feeddfedeeea358877213414144c1c98471b9bc78e87417bb",
+      "source": "git_head"
+    },
+    {
+      "bytes": 13805,
+      "path": "tasks/reference/RELEASE-READINESS-PROTOCOL.md",
+      "sha256": "dbae5418804e862db93f77a283356aa0cb4129c4b990a2aacfa0065dc5248f78",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 17784,
+      "path": "tasks/reference/REVIEW-LANES-PROTOCOL.md",
+      "sha256": "517a6b2bf3f5d9d8b33c0f0318e8ed1c2ae75ad964febab7b663d2a58fd5e73d",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 5726,
+      "path": "tasks/reference/SCHEDULED-AUDIT-PROTOCOL.md",
+      "sha256": "44e24ebbb88450ad86f46f8a2c9a3ac5a418c26ae40ccd669942090b889773d3",
+      "source": "git_head"
+    },
+    {
+      "bytes": 7608,
+      "path": "tasks/reference/SEMANTIC-CHANGE-PROPOSAL-PROTOCOL.md",
+      "sha256": "bb2ed1c0c41a4ac6c6c29cbfcf42c0a1886ca8b35ecfd5f917ba08c6586ab522",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 4931,
+      "path": "tasks/reference/SESSION-COMPLETION-HANDOFF-PROTOCOL.md",
+      "sha256": "5bfe55a3447988b77a0867c78fc19ee595cb5fa8f3799c9456c77ab8faeb7d32",
+      "source": "git_head"
+    },
+    {
+      "bytes": 46346,
+      "path": "tasks/reference/SKILL-PLAYBOOK-PROTOCOL.md",
+      "sha256": "55d83872dff08fe32d238bbe9fd71344e2a44b39c2f4cbabb88d4e347db46a78",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 5789,
+      "path": "tasks/reference/STATE-MANAGEMENT-PROTOCOL.md",
+      "sha256": "c7566e2ef015a3c62c38283c41d09d3146263172d1a4a4d14cfe40e9a77c6c96",
+      "source": "git_head"
+    },
+    {
+      "bytes": 6976,
+      "path": "tasks/reference/SUPERVISED-SETUP-APPLY-PROTOCOL.md",
+      "sha256": "e86964bb7448a5d2574b6c1b0b42529f9a76cbd84ab80aae2b2cf144d9e8c732",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 7492,
+      "path": "tasks/reference/SUPERVISED-SETUP-PLAN-PROTOCOL.md",
+      "sha256": "4b64c7b16bc234a28afdda428ab2b72eebaf092fffdc7977849316503e9b2e36",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 8489,
+      "path": "tasks/reference/SYSTEM-DESIGN-PATTERN-PROTOCOL.md",
+      "sha256": "fe34437c30f663b178626891da3cdc2141424188c558cc20549324cc6986f078",
+      "source": "git_head"
+    },
+    {
+      "bytes": 12669,
+      "path": "tasks/reference/TEAM-COLLABORATION-PROTOCOL.md",
+      "sha256": "475872383f2d5749fe6031fc0f696905550093be20330608fd2618d337debf6c",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 7936,
+      "path": "tasks/reference/TOOL-EXECUTION-PROTOCOL.md",
+      "sha256": "dc82a17d193cbdab31c54104c63b8b7d8e5b6d5f0ddcc92ce4d24be2439a9e84",
+      "source": "git_head"
+    },
+    {
+      "bytes": 6567,
+      "path": "tasks/reference/UBIQUITOUS-LANGUAGE-PROTOCOL.md",
+      "sha256": "cfe4c7b08761ad20d87f119a1d4867f8b8256c9ce46a66285c9899cd970f2c4e",
+      "source": "git_head"
+    },
+    {
+      "bytes": 9065,
+      "path": "tasks/reference/VERIFICATION-GUARDRAIL-PROTOCOL.md",
+      "sha256": "5cf00ec4b7a8286642b022ea3210f0b6f45bb84faf0946a4d6ec10b227d24e91",
+      "source": "git_head"
+    },
+    {
+      "bytes": 3293,
+      "path": "tasks/reference/VERSIONING-PROTOCOL.md",
+      "sha256": "9e56743de4a17ea4305a30190c4fb2c727ee6463286c071a28d06ab8ef00d847",
+      "source": "git_head"
+    },
+    {
+      "bytes": 6869,
+      "path": "tasks/reference/WORKFLOW-SELECTION-PROTOCOL.md",
+      "sha256": "dbf382fa21edf3ec6b5364478ba2400d385e43aa600363b34fcd0c18c69951e0",
+      "source": "git_head"
+    },
+    {
+      "bytes": 43558,
+      "path": "tasks/templates/PRODUCT-IDEATION-WORKBOOK.md",
+      "sha256": "cb6d010838c4291d771d74ff7d36bdaff98817c57b5090e63fcd6d967dd66597",
+      "source": "git_head"
+    },
+    {
+      "bytes": 3890,
+      "path": "tasks/templates/STUDENT-COMPLETION-EVIDENCE-PACKET.md",
+      "sha256": "deb913f47c053270e2eda9647676d3641aa89181ce011c5882f3ccd1c1348031",
+      "source": "git_head"
+    },
+    {
+      "bytes": 5890,
+      "path": "tasks/templates/STUDENT-EXPERIENCE-INGESTION-PACKET.md",
+      "sha256": "c4359867953ec57acc7f4a4c8dd059df34d778b7c3eb5a85efa3ffafa937a73f",
+      "source": "git_head"
+    },
+    {
+      "bytes": 20567,
+      "path": "tasks/templates/STUDENT-IDEA-TO-MVE-WORKBOOK.md",
+      "sha256": "7d94f51ef6c01f800f617f6162896466d7d2e380c6ffead18bc911c5c876e3d8",
+      "source": "git_head"
+    }
+  ],
+  "from_head": true,
+  "git_head": "2fd694b7d95ba560e964eb555d84f2c6be60ecca",
+  "id": "20260709T115444Z-protocols",
+  "reason": "beta refresh - reference/template protocols sync",
+  "rules": {
+    "append_only_evidence_not_restored": true,
+    "generated_evidence_not_source_truth": true,
+    "restore_requires_explicit_apply": true,
+    "source_files_only": true
+  },
+  "scope": "protocols",
+  "skipped": [],
+  "tool": "os-checkpoint"
+}

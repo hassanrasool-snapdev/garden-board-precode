@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# Version: v0.1.0
-# Last updated: 2026-05-17
+# Version: v0.1.3
+# Last updated: 2026-06-23
 # Owner: PrecodeOS
 # Created by Dan Sears / Recode.
 # SPDX-License-Identifier: Apache-2.0
@@ -15,6 +15,7 @@ GENERATED_REPORTS = ["PRECODE-HELP.md", "PROGRESS.md", "OS-HEALTH.md"]
 REFERENCE_BY_CATEGORY = {
     "state-repair": "tasks/reference/STATE-MANAGEMENT-PROTOCOL.md",
     "scope-repair": "tasks/reference/CONTEXT-ENGINEERING-PROTOCOL.md",
+    "accepted-hold": "tasks/reference/SESSION-COMPLETION-HANDOFF-PROTOCOL.md",
     "transition-approval": "tasks/reference/SESSION-COMPLETION-HANDOFF-PROTOCOL.md",
     "review": "modes/REVIEW.md",
     "closeout": "tasks/reference/SESSION-COMPLETION-HANDOFF-PROTOCOL.md",
@@ -53,6 +54,13 @@ def compact_unique(items: list[str]) -> list[str]:
             seen.add(cleaned)
             compact.append(cleaned)
     return compact
+
+
+def closeout_blockers_are_review_only(blockers: list[Any]) -> bool:
+    if not blockers:
+        return False
+    normalized = [str(item or "").lower() for item in blockers]
+    return all("review decision" in item for item in normalized)
 
 
 def context_footprint(root: Path, todo: dict[str, Any], bead: Any, single_next_protocol: str) -> dict[str, Any]:
@@ -105,6 +113,7 @@ def next_step_guidance(
     guardrail_state: dict[str, Any],
     run_contract_state: dict[str, Any],
     goal_frame_state: dict[str, Any],
+    stable_fix_state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     warnings: list[str] = []
     todo_sections = todo.get("sections") or {}
@@ -116,11 +125,13 @@ def next_step_guidance(
     summary = "Repair Precode state before continuing."
     stop_if = "Stop if the agent cannot name the active bead, authority file, files in play, and checks."
     approval_prompt = "Ask the agent to repair active state before editing."
+    accepted_hold: dict[str, Any] = {}
 
     if not bead:
         blockers.append("current bead is missing")
     else:
         closeout_blockers = (completion_state.get("details") or {}).get("closeout_blockers") or []
+        accepted_hold = (completion_state.get("details") or {}).get("accepted_hold") or {}
         promotion_blockers = promotion_state.get("blockers") or []
         guard_details = guardrail_state.get("details") or {}
         out_of_scope = guard_details.get("out_of_scope_paths") or []
@@ -139,6 +150,14 @@ def next_step_guidance(
             summary = "Stop: changed files appear outside the approved task."
             stop_if = "Stop until each out-of-scope path is explained as generated evidence, current-bead work, or a separate follow-up."
             approval_prompt = "Ask the user whether to revert, split, or explicitly approve the scope change."
+        elif accepted_hold.get("eligible"):
+            category = "accepted-hold"
+            action = "author or propose the next bead before transition; do not continue implementation or repeat acceptance review"
+            blockers.extend(str(item) for item in promotion_blockers[:6])
+            user_decision = "author next bead"
+            summary = "The active bead is accepted and held; scope or author the next bead before asking for transition approval."
+            stop_if = "Stop if the agent treats the accepted hold as unfinished implementation, repeats acceptance review, or activates a next bead without approval."
+            approval_prompt = "Ask the agent to scope or author the next bead, then show the transition proposal without approving it."
         elif promotion_state.get("eligible"):
             category = "transition-approval"
             action = "review the transition proposal; user approval is required before activating the next bead"
@@ -153,6 +172,14 @@ def next_step_guidance(
             user_decision = "review"
             summary = "Review the evidence and blockers before accepting, revising, splitting, or blocking the bead."
             stop_if = "Stop if the recommendation relies on confidence instead of recorded evidence."
+            approval_prompt = "Ask the user for a review decision: accepted, revise, split, blocked, or stop."
+        elif bead_status == "in_progress" and closeout_blockers_are_review_only(closeout_blockers):
+            category = "review"
+            action = "switch the active bead to review and ask for an acceptance recommendation before any done or transition state"
+            blockers.extend(str(item) for item in closeout_blockers[:6])
+            user_decision = "review"
+            summary = "The bead is ready for acceptance review; do not mark it done or approve transition from review intent alone."
+            stop_if = "Stop if a review-request phrase such as `do you accept these changes?` is treated as done, transition approval, or automatic acceptance."
             approval_prompt = "Ask the user for a review decision: accepted, revise, split, blocked, or stop."
         elif closeout_blockers:
             category = "closeout"
@@ -202,6 +229,12 @@ def next_step_guidance(
                     contract_details.get("approval_prompt")
                     or "Ask the user to approve risky work only after the run contract is clear."
                 )
+    stable_fix_state = stable_fix_state or {}
+    stable_fix_details = stable_fix_state.get("details") or {}
+    if stable_fix_state.get("status") == "warning":
+        stable_fix_warnings = stable_fix_state.get("warnings") or []
+        if stable_fix_warnings:
+            warnings.append(f"stable-fix eligibility affects this decision: {stable_fix_warnings[0]}")
     guard_details = guardrail_state.get("details") or {}
     if guard_details.get("out_of_scope_paths"):
         warnings.append("files-in-play guardrail found out-of-scope changed files")
@@ -209,9 +242,12 @@ def next_step_guidance(
     current_goal = goal_details.get("current") or {}
     if current_goal:
         goal_status = str(current_goal.get("status") or "draft")
-        if goal_status == "reaffirm_needed":
+        requires_goal_reaffirmation = goal_status == "reaffirm_needed" or bool(current_goal.get("requires_reaffirmation"))
+        if requires_goal_reaffirmation:
             warnings.append("current Goal Frame requires reaffirmation before guiding workflow")
-            if category == "execute":
+            for blocker in (current_goal.get("fit_blockers") or [])[:3]:
+                warnings.append(str(blocker))
+            if category in {"execute", "depth-review"}:
                 category = "goal-reaffirmation"
                 user_decision = "ask for reaffirmation"
                 summary = "Reaffirm the current Goal Frame before using it to guide workflow."
@@ -232,6 +268,7 @@ def next_step_guidance(
     return {
         "status": "warning" if warnings or blockers else "pass",
         "warnings": warnings,
+        "stable_fix_eligibility": stable_fix_state,
         "details": {
             "current_bead": bead_value(bead, "rel_path", todo.get("current_bead") or "missing"),
             "current_bead_status": bead_value(bead, "status", "missing"),
@@ -245,7 +282,10 @@ def next_step_guidance(
             "why_not_more_context": (
                 "More context is useful only when the active bead, authority file, or this router decision points to it."
             ),
-            "why_this_matters": "Precode should reduce the beginner's next decision to continue, ask, review, approve, repair, or stop.",
+            "why_this_matters": (
+                "Precode should reduce the beginner's next decision to continue, ask, reaffirm, review, author next bead, approve, "
+                "repair, or stop."
+            ),
             "stop_if": stop_if,
             "approval_prompt": approval_prompt,
             "blockers": sorted(set(blockers)),
@@ -254,8 +294,11 @@ def next_step_guidance(
             "needs_review": category in {"review", "transition-approval", "closeout"},
             "needs_transition": bool(promotion_state.get("eligible")),
             "next_bead": promotion_state.get("next_bead") or "not recorded",
+            "accepted_hold": accepted_hold,
             "goal_frame": current_goal or {},
             "goal_frame_advisory": "Goal Frames can guide workflow selection only; they cannot choose tasks, approve transitions, or override active memory.",
+            "stable_fix_eligibility": stable_fix_details,
+            "stable_fix_advisory": "Stable-fix eligibility is advisory only; it cannot approve edits, recovery, release, rollback, transitions, setup mutation, or package update behavior.",
             "recovery_flow": recovery_flow,
             "recovery_protocol": "tasks/reference/RECOVERY-PROTOCOL.md",
             "beginner_prompt": beginner_prompt,

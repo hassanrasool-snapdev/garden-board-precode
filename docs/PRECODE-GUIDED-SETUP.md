@@ -2,15 +2,15 @@
 <!-- ANCHOR: precode-guided-setup -->
 
 > AUTHORITY: Beginner-safe guided setup for pulling PrecodeOS from GitHub and adopting it into a new or existing project.
-> NOT_AUTHORITY: Active memory, maintainer file inventory, task selection, installer behavior, generated evidence truth, maintainer roadmap, or implementation acceptance.
+> NOT_AUTHORITY: Active memory, private local file inventory, task selection, installer behavior, generated evidence truth, private roadmap, or implementation acceptance.
 > LOAD_WHEN: First adopting PrecodeOS, helping a user set it up, or checking what should and should not be copied.
 > CLASS: reference
 
 Creator: Dan Sears / Recode
 License: Apache-2.0
 Copyright: (c) 2026 Dan Sears / Recode
-Document version: v0.1.6
-Last updated: 2026-05-29
+Document version: v0.1.19
+Last updated: 2026-07-09
 
 ## What This Guide Is For
 
@@ -18,17 +18,23 @@ Use this guide when you want to put PrecodeOS into a project for the first time.
 
 PrecodeOS is not an app you launch. It is a small repo-native operating layer for AI coding work: Markdown authority files, task contracts, adapter notes, validation scripts, and generated evidence rules that live inside a project folder.
 
+This guide owns setup only. If PrecodeOS is already installed, stop using this as the operating manual and go to `docs/PRECODE-DAILY-COCKPIT.md`. If the issue is a rough product idea, use First PRD Walkthrough from the Daily Cockpit; the Product Ideation Workbook is a step inside that rough-idea path, not a second setup guide.
+
 If you are helping someone else through setup, use `docs/PRECODE-SUPPORT-RUNBOOK.md` alongside this guide. If setup state, copied files, validation output, or generated reports become confusing, use `docs/PRECODE-TROUBLESHOOTING.md`.
 
 The safest setup path is manual and visible:
 
 1. Pull PrecodeOS from its public GitHub repository.
 2. Run the read-only Bootstrap Confidence check before copying anything.
-3. Choose whether you are setting up a new project or an existing project.
+3. Choose the first adoption fork: fresh install or existing repo intake.
 4. Copy only the public package files that belong in the target project.
 5. Adapt product and project owner files in plain English.
 6. Validate memory before letting an agent build.
 7. Stop for human review.
+
+After setup validates, stop here. Start normal work from `docs/PRECODE-DAILY-COCKPIT.md`.
+
+The optional local `precode` CLI is only a wrapper over these repo scripts. It can shorten commands after setup, but it does not approve copying, owner-file adaptation, hook installation, package updates, release channels, rollback, or generated evidence as authority.
 
 If you need the exact public package technical dictionary, use `docs/PRECODE-PACKAGE-FILE-INVENTORY.md`. This setup guide explains the adoption path; the package inventory remains the public file map.
 
@@ -58,10 +64,44 @@ python3 scripts/bootstrap-check.py --source <precode-package-root> --target <tar
 
 The helper names the package source, target project, target kind, public file groups, excluded files, conflicts, missing dependencies, stop conditions, and first safe next action. By default it writes nothing.
 
+After the basic check, use the install/update manifest dry-run preview when you want the next level of setup clarity without changing the target project:
+
+```bash
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --preview-manifest
+```
+
+The preview labels possible setup actions as `copy_candidate`, `adapt_candidate`, `preserve_existing`, `exclude`, `blocked`, or `deferred`. It is still generated evidence only. It does not approve copying, overwriting, hook installation, CI changes, active-memory edits, app commands, app-code edits, release channels, package-manager updates, rollback automation, or CLI-driven setup approval.
+
+After the preview, use the supervised setup plan when you want a human-readable checklist before approving manual setup work:
+
+```bash
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --supervised-setup-plan
+```
+
+The plan adds action IDs, approval gates, exclusions, blockers, and validation steps. It implies the manifest preview and is still generated evidence only. It does not approve copying, owner-file edits, overwrites, hook installation, CI changes, active-memory edits, app commands, app-code edits, release channels, package-manager updates, rollback automation, or CLI-driven setup approval.
+
+For an empty or nearly empty target, you may apply specific reviewed copy actions after the user approves the action IDs:
+
+```bash
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --supervised-setup-plan --apply-supervised-setup --approve-action <SP-ID>
+```
+
+This apply mode copies only approved `review_copy_candidate` actions. It refuses owner-file adaptation, existing-project setup, overwrites, hooks, CI, app commands, app code, release channels, package-manager behavior, rollback automation, and hidden CLI approval. After apply, inspect target Git status and validate memory before product work starts.
+
+The optional wrapper exposes the same apply gate and still requires approved action IDs:
+
+```bash
+python3 scripts/precode_cli.py bootstrap-check --source <precode-package-root> --target <target-project-root> --supervised-setup-plan
+python3 scripts/precode_cli.py bootstrap-check --source <precode-package-root> --target <target-project-root> --supervised-setup-plan --apply-supervised-setup --approve-action <SP-ID>
+```
+
 Use JSON when an agent or support script needs structured output:
 
 ```bash
 python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --json
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --preview-manifest --json
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --supervised-setup-plan --json
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --supervised-setup-plan --apply-supervised-setup --approve-action <SP-ID> --json
 ```
 
 Use generated evidence only when you explicitly want source-side setup evidence:
@@ -71,6 +111,92 @@ python3 scripts/bootstrap-check.py --source <precode-package-root> --target <tar
 ```
 
 `--write-evidence` writes only `logs/bootstrap-check.json` and `logs/bootstrap-check.md` in the PrecodeOS package source. It must not write into the target project. Bootstrap output is evidence only; it does not approve copying, overwriting, hook installation, CI changes, active-memory edits, or app-code changes.
+
+After Bootstrap Confidence confirms the source and target, choose the first adoption fork:
+
+- Use the fresh install path when the target is empty or nearly empty.
+- Use Existing Repo Intake when the target already has app code, docs, CI, product history, or active work.
+
+For an existing app, treat manifest preview and supervised setup-plan actions as provisional until Existing Repo Intake has run. Do not turn generated setup evidence into copy commands or owner-file edits.
+
+For an existing app, run:
+
+```bash
+python3 scripts/existing-repo-intake.py --source <precode-package-root> --target <target-project-root>
+```
+
+Existing Repo Intake is also read-only by default. It summarizes the app shape, likely app directories, stack, docs, likely checks, CI/deploy hints, generated and sensitive surfaces, owner-file gaps, conflicts, stop conditions, and first safe next action. Its output is evidence only, not permission to copy, overwrite, run checks, change CI, adapt owner files, approve a PRD, activate a bead, or write app code.
+
+After Existing Repo Intake has been reviewed, use the existing-project adaptation plan when you need an owner-file checklist before any edits:
+
+```bash
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --existing-project-adaptation-plan
+```
+
+The adaptation plan is non-mutating evidence. It names owner-file creation or adaptation candidates, approval gates, preserved project material, and deferred package-copy, hook, CI, app-command, and app-code work. It does not approve owner-file edits.
+
+For a target that already has PrecodeOS active memory, use upgrade preview before treating the work as setup repair or package update:
+
+```bash
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --upgrade-preview
+```
+
+The upgrade preview classifies the target as `clean`, `dirty_package_edits`, `dirty_project_or_owner_edits`, `mixed_or_unknown`, or `blocked`. It also checks incoming PRD/bead IDs against target PRD/bead IDs. If it reports `blocked_identity_collision`, do not copy that file, do not renumber the student's existing ID, and preserve target PRDs/beads. It writes nothing by default and does not approve package updates, dirty-file overwrites, owner-file adaptation, hooks, CI, release channels, package-manager behavior, or rollback.
+
+If the project has important active work, known local Precode changes, or unclear recovery state, preserve the current environment as the backup and run upgrade preview against a fresh clone. Review dirty or customized paths before any approved copy action. Clone-first preview is a support safety step; it is not rollback automation or update permission.
+
+If the preview shows a missing package-owned file marked `review_package_copy_candidate`, you may copy that one file only after approving its `UP-ID`. Package development PRDs and beads are not normal upgrade-copy candidates for existing Precode targets; copy only `PRD-000-template`, schemas/reference files, or other copyable non-identity package files:
+
+```bash
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --upgrade-preview --apply-upgrade-preview --approve-action <UP-ID>
+```
+
+This apply mode refuses dirty or unknown package states, identity-collision actions, existing target paths, owner-file adaptation, hooks, CI, app commands, app-code edits, release channels, package-manager behavior, and rollback automation.
+
+## Existing Precode Refresh
+
+Use this when PrecodeOS is already embedded in your project and you want a faster way to check whether package-owned surfaces can be refreshed.
+
+This is a self-serve prompt path, not an automatic update. It uses upgrade preview first, shows what is safe to consider, and stops before copying anything unless you explicitly approve specific `UP-ID` actions.
+
+Copy this prompt into your agent:
+
+```text
+Run the Existing Precode Refresh prompt for this project.
+
+Use my clean PrecodeOS package checkout as the source and my existing Precode project as the target.
+
+First confirm the source path, target path, current folder, current git status, active Precode owner files, and files that must not be copied or edited. Then run:
+
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --upgrade-preview
+
+Classify the target as clean, dirty package edits, dirty project or owner edits, mixed or unknown, or blocked. List protected files, conflicts, identity-collision blockers, deferred package development PRDs or beads, and candidate `UP-ID` actions.
+
+Stop before mutation. Do not copy, edit, overwrite, adapt owner files, install hooks, change CI, run app commands, write app code, renumber PRDs or beads, define release channels, provide package-manager behavior, or automate rollback.
+
+If I approve specific `UP-ID` actions, apply only those missing package-owned files with:
+
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --upgrade-preview --apply-upgrade-preview --approve-action <UP-ID>
+
+After any approved copy, show copied, skipped, blocked, validation next steps, and what remains unapproved.
+```
+
+Checklist before approving any `UP-ID`:
+
+- The PrecodeOS source checkout and target project are unambiguous.
+- `git status` in the target is clean, understood, or intentionally preserved.
+- The preview did not report `blocked_identity_collision` for the action.
+- The action copies a missing package-owned file only.
+- No owner file, active memory, app code, generated evidence, secret, CI, hook, PRD identity, bead identity, or deployment setting will be overwritten.
+- You understand the validation command to run before normal work resumes.
+
+When setup state is partial or confusing, ask for recovery guidance:
+
+```bash
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --recovery-guidance
+```
+
+Recovery guidance is support guidance only. It can recommend Git inspection, memory validation, file-inventory checks, Existing Repo Intake, upgrade preview, or supervised setup planning, but it does not automate rollback or destructive cleanup.
 
 ## Ember Bootcamp Fit Check: PrecodeOS Or Plain VS Code?
 
@@ -153,7 +279,19 @@ Expect the agent to name:
 
 Stop if the agent tries to run a broad installer, invents a `precode` CLI command, installs hooks silently, or starts editing application code.
 
-## Step 3: Choose Your Setup Path
+If a screenshot or transcript mentions a commit-hook, `write-guard.sh`, or `os-integrity-check.py` failure, first ask for the exact terminal output from the current checkout. A stale maintainer note is not enough evidence to reinstall or overwrite PrecodeOS. From the PrecodeOS package folder, a support helper can ask the user to run:
+
+```bash
+git status --short --branch
+test -f scripts/os-integrity-check.py && echo "os-integrity-check present"
+test -f scripts/os-checkpoint.py && echo "os-checkpoint present"
+test -f scripts/write-guard.sh && echo "write-guard present"
+bash scripts/pre-commit-validate.sh
+```
+
+Git hooks are optional advanced validation, not normal first setup. If a commit hook fails after hooks were explicitly installed, strict OS Integrity output usually means a protected PrecodeOS-owned source edit needs a scoped checkpoint; it does not by itself prove that the package is missing files or should be reinstalled.
+
+## Step 3: Choose The First Adoption Fork
 
 Use the new-project path first if you are starting from an empty or nearly empty repository.
 
@@ -173,13 +311,14 @@ Create or adapt only the Precode operating files needed for a first safe session
 Before changing anything, show me the copy checklist and the files that will be excluded.
 ```
 
-After the user approves, copy the public package files by supervised file group. Do not use a bulk overwrite command.
+After the user approves, copy the public package files by supervised file group. Do not use a bulk overwrite command. For empty or nearly empty targets, `--apply-supervised-setup` can copy approved setup-plan copy actions by ID; it still cannot adapt owner files, overwrite target files, install hooks, change CI, or handle existing-project setup.
 
 For a new project, the setup should include:
 
 | File group | Include |
 |---|---|
 | Active memory | `AGENT.md`, `DECISIONS.md`, `tasks/todo.md` |
+| Candidate Queue | `CANDIDATE-QUEUE.md` |
 | Product and project owner files | `PRODUCT.md`, `PROJECT-CONTEXT.md`, `FEATURES.md`, `ACCEPTANCE.md`, `ARCHITECTURE.md`, `API.md`, `DATA-MODELS.md`, `SECURITY.md`, `CODEBASE-GUIDE.md` |
 | Public orientation docs | `README.md`, `docs/`, `CONTRIBUTING.md`, `GOVERNANCE.md`, `TRADEMARK.md`, `NOTICE`, `LICENSE` |
 | Agent shims and adapters | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `adapters/` |
@@ -199,6 +338,12 @@ Then adapt these files before starting product work:
 
 In an existing project, the goal is to add Precode without flattening the project history, conventions, or current work.
 
+Run Existing Repo Intake before copying or adapting Precode files:
+
+```bash
+python3 scripts/existing-repo-intake.py --source <precode-package-root> --target <target-project-root>
+```
+
 Ask:
 
 ```text
@@ -216,6 +361,7 @@ Safe inspection commands include:
 git status
 find . -maxdepth 2 -type f | sort
 python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root>
+python3 scripts/existing-repo-intake.py --source <precode-package-root> --target <target-project-root>
 ```
 
 The support person or agent should identify:
@@ -226,6 +372,8 @@ The support person or agent should identify:
 - secrets or env-file patterns that must not be copied into Precode docs
 - any generated folders or build outputs that Precode should ignore
 - whether GitHub Actions should be added now or deferred
+- owner-file gaps and proposed adaptation points
+- stop conditions before setup mutation
 
 For existing projects, do not overwrite:
 
@@ -245,7 +393,7 @@ Do not copy these from the package checkout into a user's project:
 
 | Exclusion | Why |
 |---|---|
-| `_maintainer/` | Private maintainer cockpit for Dan Sears / Recode, not public user workflow. |
+| Private local planning material | Local context that is not part of the reusable public package. |
 | `OS-HEALTH.md`, `PRECODE-HELP.md`, `PROGRESS.md` | Generated reports, not source authority. |
 | `logs/*.json`, `logs/*.jsonl`, `logs/*.yaml`, generated `logs/*.md` | Generated evidence from one repo, not setup source for another repo. |
 | `logs/check-output/`, `logs/scheduled-audit-output/` | Local command output and audit snapshots. |
@@ -311,7 +459,7 @@ For a short support slot, start with the fast support flow in `docs/PRECODE-SUPP
 
 ### Preflight
 
-Confirm:
+Confirm these setup facts:
 
 - the user has a target project folder
 - the user understands that PrecodeOS is a package layer, not an app runtime
@@ -381,4 +529,4 @@ After guided setup, use:
 - `docs/PRECODE-PACKAGE-FILE-INVENTORY.md` for the public package file dictionary
 - `tasks/templates/PRODUCT-IDEATION-WORKBOOK.md` if the product idea is still rough
 
-Do not use maintainer-only files as public setup instructions. Do not treat generated reports as authority. Do not approve implementation until the setup bead and checks are clear.
+Do not use private local files as public setup instructions. Do not treat generated reports as authority. Do not approve implementation until the setup bead and checks are clear.

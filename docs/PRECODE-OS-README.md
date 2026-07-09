@@ -1,7 +1,7 @@
 # PrecodeOS Explainer
 <!-- ANCHOR: os-readme -->
 
-> AUTHORITY: Beginner-first canonical explainer for what PrecodeOS is, why it exists, how a non-technical builder should use it, and where to find deeper architecture or maintainer detail.
+> AUTHORITY: Beginner-first canonical explainer for what PrecodeOS is, why it exists, how a non-technical builder should use it, and where to find deeper architecture or maintenance detail.
 > NOT_AUTHORITY: Product requirements, active task selection, route structure, schema definitions, pricing decisions, generated progress state, changelog history, or deep architecture ownership.
 > LOAD_WHEN: Onboarding a non-technical builder, explaining the PrecodeOS workflow, or choosing which deeper Precode reference to read next.
 > CLASS: reference
@@ -9,10 +9,12 @@
 Creator: Dan Sears / Recode
 License: Apache-2.0
 Copyright: © 2026 Dan Sears / Recode
-Document version: v0.8.14
-Last updated: 2026-05-29
+Document version: v0.8.32
+Last updated: 2026-07-04
 
 PrecodeOS is a Builder OS for working with AI coding agents inside a real project folder.
+
+This document explains the model. It is not the daily start page: use `../README.md` as the public compass, `PRECODE-GUIDED-SETUP.md` for setup, and `PRECODE-DAILY-COCKPIT.md` as the first working surface after setup.
 
 It helps a non-technical builder answer five questions before the project runs away:
 
@@ -25,6 +27,8 @@ It helps a non-technical builder answer five questions before the project runs a
 The technical definition is still true: PrecodeOS is a repo-native control layer for AI coding agents: markdown-canonical, script-enforced, and built to prevent quiet drift.
 
 In plain English: Precode lives inside your project folder, keeps important project truth in readable Markdown files, and uses small scripts to check whether the agent is staying aligned.
+
+It treats product intent, design judgment, acceptance, and proof as durable repo-owned control surfaces. Code can appear quickly, but the builder should still be able to read why the work exists, what is in bounds, what evidence matters, and where human approval is required.
 
 For builders, Precode feels like a small operating system for AI coding work: it shows what matters, what is active, what is proven, and when to stop.
 
@@ -40,10 +44,13 @@ Precode gives the repo a small operating model:
 
 - tiny active memory
 - one current task
-- Build Loop Health for focused, stoppable, closeable, evidenced work
+- Build Loop Health for focused, stoppable, closeable, evidenced, graph-coherent work
 - clear owner files for durable facts
+- product intent, design judgment, acceptance, and proof captured before code runs ahead
 - optional discovery before PRD work
 - PRDs before feature implementation when intent is fuzzy or risky
+- explicit Small Team Collaboration Lane when 2-5 people need branch/worktree-isolated work on the same product
+- Build Attribution Ledger evidence for reviewing who built what without blame, scoring, telemetry, or registry behavior
 - small journey beads for execution
 - recorded checks before acceptance
 - human approval at task transitions
@@ -64,7 +71,7 @@ Precode does not try to make the agent autonomous. It makes the project legible:
 | Risk | Precode response |
 |---|---|
 | The agent follows stale chat or old notes. | Active memory stays tiny and current authority wins. |
-| A rough idea becomes code too quickly. | Discovery, source intake, alignment, shared language, and PRDs clarify intent first. |
+| A rough idea becomes code too quickly. | Product Briefs, Conviction Packets, discovery, source intake, alignment, shared language, and PRDs clarify intent first. |
 | Scope quietly grows. | One active bead, files in play, stop conditions, and files-in-play checks bound execution. |
 | The agent says "done" without proof. | Checks are recorded and review decisions tie acceptance to evidence. |
 | Generated summaries start driving work. | Generated reports are useful evidence, never authority. |
@@ -90,14 +97,14 @@ Do not add a fourth active-memory file.
 
 ### 2. Generated Reports Are Evidence, Not Authority
 
-Generated reports help humans see state, warnings, checks, learning, and handoff context. They do not choose tasks, approve PRDs, accept work, or activate the next bead.
+Generated reports help humans see state, warnings, checks, work-graph relationships, learning, and handoff context. They do not choose tasks, approve PRDs, accept work, or activate the next bead.
 
 Examples:
 
 | Generated surface | Use it for | Do not use it for |
 |---|---|---|
 | `PRECODE-HELP.md` | Quick next-step, load plan, context-footprint, and warning snapshot. | Active memory, task selection, or transition approval. |
-| `OS-HEALTH.md` | Health, warnings, evidence quality, spend, and state snapshots. | Active memory or acceptance by itself. |
+| `OS-HEALTH.md` | Health, Doctor Dashboard diagnostics, warnings, evidence quality, spend, and state snapshots. | Active memory, task selection, approval, or acceptance by itself. |
 | `PROGRESS.md` | Generated progress summary. | Product decisions or current task authority. |
 | `logs/*.md`, `logs/*.json`, `logs/*.jsonl` | Evidence, sidecars, handoff, diary, indexes, and check output. | Replacing owner files. |
 
@@ -130,12 +137,21 @@ Decide answers: "Is this idea ready to become planned work?"
 
 Main surfaces:
 
-- `tasks/templates/PRODUCT-IDEATION-WORKBOOK.md` for rough early thinking
+- First PRD Walkthrough for rough idea to PRD readiness
+- `tasks/templates/PRODUCT-IDEATION-WORKBOOK.md` as the workbook step inside that path
+- Ask Precode when the builder has a stable documentation question or needs to find the right guide
+- Workflow Selection Skill when the builder is unsure which Precode workflow should come next
 - discovery, source-intake, idea-to-PRD, and shared-language protocols when the user guide or active task calls for them
+
+Use First PRD Walkthrough when a first-time non-technical builder has messy notes, guided research, a Product Brief, or bootcamp idea work that is not ready to become a PRD. Treat it as the only user-facing rough-idea route. The Product Ideation Workbook, Precode Idea Coach, Product Brief, Challenge And Clarity, Conviction Packet, Local Source Intake, and PRD shaping are steps inside that route. The path produces a Conviction Packet that should name the user, painful before moment, better after moment, current workaround or evidence, primary hypothesis or learning target, strongest evidence, weakest assumption, MVP-ready first slice, not-yet list, and smallest learning step. It is evidence only and must enter Precode through Local Source Intake.
 
 Use the workbook's Exploration Loop when the builder already has notes, a Product Brief, rough feature ideas, research snippets, user quotes, screenshots, sketches, chat summaries, a Candidate Goal Frame, or not-yet ideas. The loop reuses that content, challenges what is missing, and produces an evidence packet with capability candidates. It is evidence only, not a backlog or PRD.
 
 Product Discovery Validation is optional. Use it when an idea is broad, risky, market-facing, paid, evidence-poor, or solution-first. It should produce a short recommendation: `proceed`, `pause`, `narrow`, or `kill`.
+
+Use the Plan Loop when the builder has already done intake or PRD shaping and explicitly wants to explore a feature angle before committing it to PRD amendment, Architecture Shaping, Decomposition, a candidate bead, activation, or code. It produces a Plan Packet as evidence only, not a PRD, backlog, bead, or implementation plan.
+
+Use the Plan Mode Candidate Craft Loop when an idea should become future candidate work or a selected candidate needs an implementation plan: `Idea -> Plan Mode -> Candidate Queue -> Plan Mode -> Implementation Plan -> Approved Bead -> Build`. In Codex, use `/plan`; in Claude Code, use Plan Mode; in other agents, use an equivalent read-only planning mode. The loop does not approve PRDs, choose tasks, activate beads, update `tasks/todo.md`, authorize implementation, or code.
 
 Do not use discovery for tiny fixes, clear bugs, or follow-through from an approved PRD.
 
@@ -148,11 +164,18 @@ Main surfaces:
 - `tasks/prds/*.md` for destination PRD shards
 - `FEATURES.md` for compiled approved feature inventory
 - `tasks/beads/BEAD-SCHEMA.md` for bead shape, delegation mode, test strategy, review context, adaptive-depth fields, and closeout
+- `tasks/reference/TEAM-COLLABORATION-PROTOCOL.md` when a small team needs coordinator roles, branch/worktree rules, candidate parallel beads, review gates, and merge/re-entry boundaries
 - PRD, decomposition, and system-design protocols when planning needs them
 
 A PRD is a destination document. It explains what should be true for the product.
 
 A bead is an execution contract. It names one approved unit of work, one primary authority, files in play, checks, stop conditions, and proof needed.
+
+Small Team Collaboration Lane is explicit and built in, but not default-active. A coordinator invokes it, records accepted team agreement in shared owner files, and each teammate confirms the lane from repo state in their own branch or worktree. It does not create a module, optional pack, runtime toggle, GitHub task system, or multiple active beads in one checkout.
+
+`python3 scripts/team-collaboration-check.py` provides a read-only preview for small teams: branch/worktree state, active bead scope, owner-file impact candidates, stale re-entry risk, merge/re-entry packet fields, and optional `--github` evidence. It is generated evidence only, not task selection, bead activation, implementation acceptance, merge approval, GitHub mutation, or project-management behavior.
+
+`python3 scripts/build-attribution-ledger.py` provides a read-only who-built-what evidence view from bead closeout and supporting hints. It is generated evidence only, not implementation acceptance, merge approval, release approval, blame, contributor scoring, telemetry, GitHub mutation, registry behavior, or package-manager behavior.
 
 ### 4. Build
 
@@ -162,13 +185,17 @@ Main surfaces:
 
 - `tasks/todo.md` for the active bead pointer
 - `tasks/beads/*.md` for current execution scope
-- `python3 scripts/loop-health.py` for an advisory Build Loop Health check on whether current work is focused, stoppable, closeable, evidenced, and easy to steer
+- `python3 scripts/loop-health.py` for an advisory Build Loop Health check on whether current work is focused, stoppable, closeable, evidenced, easy to steer, and graph-coherent
+- `python3 scripts/task-suitability-check.py` for advisory continue/clarify/route/split/block/stop guidance before broad or proof-unclear work starts
+- `python3 scripts/ralph-loop.py` for opt-in bounded retry attempts on one active bead when checks and stop conditions are clear
 - `modes/NAVIGATOR.md`, `modes/EXPLORER.md`, `modes/BUILDER.md`, and `modes/REVIEW.md` for role posture
 - `adapters/*.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, and `.github/copilot-instructions.md` for tool-specific shims
 - agent-routing and tool-execution protocols when the task needs model, context, delegation, approval, or tool-call guidance
 - Run Contracts in beads when higher-risk or bounded-AFK work needs allowed actions, proof needed, approval gates, and stop conditions
 
 Precode is tool-neutral. It does not replace Codex, Claude, Cursor, Gemini, Antigravity, or future agents. It gives them a shared repo-owned operating model.
+
+For the same reason, a more capable model does not replace Precode. A better model makes the agent stronger; Precode keeps the project owned, bounded, proven, and recoverable across whatever model you use.
 
 ### 5. Prove
 
@@ -177,7 +204,9 @@ Prove answers: "What evidence says this is done?"
 Main surfaces:
 
 - `bash scripts/record-check.sh -- <command>` to record checks as evidence
+- `logs/ralph-attempts.jsonl` and `logs/ralph-summary.md` when a Ralph-enabled bead records bounded attempt history
 - verification and handoff protocols when the task needs risk-based proof, closeout, review decisions, or transition approval
+- Review / Acceptance Skill when a builder wants a structured evidence-based recommendation before accepting one active bead
 - `scripts/*-check.py` advisory checks for state, context, workflow, decomposition, completion, long-horizon planning, memory, run contracts, and more
 - Closeout Evidence in the active bead
 
@@ -188,7 +217,7 @@ The review decision is one of:
 - `split`
 - `blocked`
 
-"The agent sounds confident" is not a review decision. Evidence is the review surface.
+"The agent sounds confident" is not a review decision. Evidence is the review surface. The Review / Acceptance Skill can organize the questions, missing proof, and recommendation, but it cannot accept implementation or activate the next bead.
 
 ### 6. Recover
 
@@ -208,9 +237,14 @@ Precode turns rough ideas into verified work through a repeatable path:
 ```text
 idea or source material
   -> optional product ideation workbook
+  -> Product Brief
+  -> guided research/challenge
+  -> Conviction Packet for first-time rough ideas
   -> optional Exploration Loop
   -> optional Product Discovery Validation
   -> Local Source Intake
+  -> optional Plan Mode Candidate Craft Loop when idea-to-candidate or candidate-to-implementation-plan commitment is needed
+  -> optional Plan Loop when post-intake or post-PRD feature-angle uncertainty remains
   -> product constitution fit check
   -> alignment / grilling
   -> shared language
@@ -257,14 +291,21 @@ bash scripts/session-close.sh
 bash scripts/handoff.sh next-agent
 python3 scripts/next-step.py
 python3 scripts/loop-health.py
+python3 scripts/os-health.py
+python3 scripts/ralph-loop.py --dry-run
 python3 scripts/bead-depth-check.py
 python3 scripts/files-in-play-check.py
 python3 scripts/files-in-play-check.py --command "<command summary>"
+python3 scripts/files-in-play-check.py --edit-lock
 python3 scripts/run-contract-check.py
 python3 scripts/bead-transition.py --approve
 ```
 
 The exact project checks depend on the app. The important habit is that checks are named before work starts and recorded before work is accepted.
+
+`python3 scripts/next-step.py` is the generated "what now?" router. Its JSON shape is regression-covered for stable categories, load plan, context footprint, and recovery prompt fields, but it remains guidance only and cannot approve work.
+
+The Doctor Dashboard inside `OS-HEALTH.md` is a generated diagnostic summary. It explains warning sources, plain-English triage labels, safe asks, do-not-approve warnings, owner commands, and repair paths, but `scripts/next-step.py` still owns the next human decision.
 
 ## When To Stop The Agent
 
@@ -275,6 +316,7 @@ Stop or checkpoint when:
 - product definition starts during implementation
 - a task needs a second primary authority file
 - more files are changing than the bead allowed
+- a command classification says `approval needed` or `stop`
 - checks are missing, vague, failing, or not tied to risk
 - discovery says `pause`, `narrow`, or `kill` and the agent keeps planning implementation
 - sensitive or bounded-AFK work lacks allowed actions, proof needed, approval gates, or rollback path
@@ -286,15 +328,16 @@ Stopping is not failure. In Precode, stopping is how the builder keeps the proje
 
 ## How To Use This Map
 
-This explainer names the six rooms and the Builder OS mental model behind them. It is not the canonical document router and it is not the exhaustive file dictionary.
+This explainer names the six rooms and the Builder OS mental model behind them. It is not the public package compass, the daily operating surface, or the exhaustive file dictionary.
 
 - Use `README.md` when you need the public document compass.
-- Use `docs/PRECODE-USER-GUIDE.md` when you are operating a PrecodeOS repo.
+- Use `docs/PRECODE-DAILY-COCKPIT.md` first when you are operating or resuming work in a PrecodeOS repo.
+- Use `docs/PRECODE-USER-GUIDE.md` when the Daily Cockpit points you to the deeper operating manual.
 - Use `docs/PRECODE-PACKAGE-FILE-INVENTORY.md` when you need every public package file, protocol, script, and relationship.
 
 ## Where To Go Next
 
-For the canonical document compass, use `README.md`. If you are already operating a PrecodeOS repo, use `docs/PRECODE-USER-GUIDE.md` as the day-to-day home base.
+For the public document compass, use `README.md`. If you are already operating a PrecodeOS repo, use `docs/PRECODE-DAILY-COCKPIT.md` as the practical first working surface. Use `docs/PRECODE-USER-GUIDE.md` only when you need the deeper manual behind a cockpit prompt or decision.
 
 ## Adapting Precode To Your Project
 
@@ -308,6 +351,14 @@ python3 scripts/bootstrap-check.py --source <precode-package-root> --target <tar
 
 It is read-only by default. It names the source, target, target kind, public file groups, excluded files, conflicts, missing dependencies, stop conditions, and first safe next action. Its output is evidence only, not permission to mutate the target project.
 
+After Bootstrap Confidence, choose the first adoption fork. Use the fresh install path for an empty or nearly empty target. Use Existing Repo Intake when the target already has app code, docs, CI, product history, or active work:
+
+```bash
+python3 scripts/existing-repo-intake.py --source <precode-package-root> --target <target-project-root>
+```
+
+Existing Repo Intake is read-only by default. It summarizes repo shape, likely app directories, stack, docs, likely checks, CI/deploy hints, generated and sensitive surfaces, owner-file gaps, conflicts, and stop conditions before setup mutation.
+
 Start small:
 
 1. Keep the three active-memory files.
@@ -316,11 +367,12 @@ Start small:
 4. Use one starter bead to install or verify the kernel.
 5. Use the Exploration Loop when existing notes need sharper thinking before PRD commitment.
 6. Use Product Discovery Validation only when the idea's worth-building evidence is uncertain.
-7. Align/grill the first real product feature before writing the destination PRD.
-8. Clarify shared language when the feature has domain terms, labels, or naming risk.
-9. Split the destination into one small vertical journey bead.
-10. Record checks before accepting the bead.
-11. Add validators, audits, adapters, and integrations only when they solve a real repeated problem.
+7. Use the Plan Loop when post-intake or post-PRD feature-angle uncertainty needs focused thinking before bead commitment.
+8. Align/grill the first real product feature before writing the destination PRD.
+9. Clarify shared language when the feature has domain terms, labels, or naming risk.
+10. Split the destination into one small vertical journey bead.
+11. Record checks before accepting the bead.
+12. Add validators, audits, adapters, and integrations only when they solve a real repeated problem.
 
 Do not ask an agent to set up everything in one pass. Ask it to create or adapt the kernel first, explain the files in plain English, and stop for review.
 
@@ -346,6 +398,4 @@ Use `docs/PRECODE-ARCHITECTURE-OVERVIEW.md` when you need:
 - comparison landscape
 - limitations and adoption path
 
-This explainer is the conceptual Builder OS map. `README.md` is the public document compass, and the architecture overview is the maintainer and reviewer companion.
-
-Maintainer-local document history for this explainer lives in `_maintainer/CHANGELOG.md`; it is not part of normal public package navigation.
+This explainer is the conceptual Builder OS map. `README.md` is the public document compass, `docs/PRECODE-DAILY-COCKPIT.md` is the beginner-facing operating home base, `docs/PRECODE-USER-GUIDE.md` is the deeper operating manual, and the architecture overview is the maintainer and reviewer companion.
