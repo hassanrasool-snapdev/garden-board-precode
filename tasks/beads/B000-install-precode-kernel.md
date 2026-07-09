@@ -11,9 +11,8 @@ files_in_play:
   - *.md
   - .github
   - .gitignore
-  - _maintainer
   - adapters
-  - maintainer
+  - docs-html
   - NOTICE
   - scripts
   - tasks
@@ -38,8 +37,8 @@ verification_type:
 > CLASS: active-task
 
 Creator: Dan Sears / Recode
-Document version: v0.1.2
-Last updated: 2026-05-17
+Document version: v0.1.3
+Last updated: 2026-06-03
 
 ## State
 
@@ -65,7 +64,7 @@ Last updated: 2026-05-17
 
 ## Objective
 
-Install and review PrecodeOS as an install-ready package baseline, including the active-memory kernel, package docs, agent shims, adapters, reference protocols, support scripts, generated-output policy, and public/private maintainer boundary.
+Install and review PrecodeOS as an install-ready package baseline, including the active-memory kernel, package docs, agent shims, adapters, reference protocols, support scripts, generated-output policy, and public/private package boundary.
 
 ## Done When
 
@@ -73,7 +72,7 @@ Install and review PrecodeOS as an install-ready package baseline, including the
 - PrecodeOS is documented as an install-ready package, with the repository root as the workspace.
 - Package-owned root docs, agent shims, adapters, reference protocols, support scripts, and package hygiene checks are in scope for B000.
 - Generated reports such as `OS-HEALTH.md`, `PRECODE-HELP.md`, `PROGRESS.md`, and files under `logs/` are treated as generated evidence, not package source or active memory.
-- Maintainer-only files live under `_maintainer/`; old `maintainer/` paths are intentionally removed from public package scope.
+- Private local planning material remains outside public package scope.
 - Project-specific package checks are listed in the active bead and recorded before acceptance.
 - Manual verification and review evidence explicitly cover the broad package baseline so it is accepted as current-bead work, not drift.
 
@@ -82,9 +81,7 @@ Install and review PrecodeOS as an install-ready package baseline, including the
 - `*.md`
 - `.github`
 - `.gitignore`
-- `_maintainer`
 - `adapters`
-- `maintainer`
 - `NOTICE`
 - `scripts`
 - `tasks`
@@ -123,6 +120,7 @@ Install and review PrecodeOS as an install-ready package baseline, including the
 - Lesson to promote: (1) `public-repo-check.py` warns `_maintainer/PUBLIC-REPO-IGNORE-MANIFEST.md` is missing and it is falling back to `.gitignore` only — decide if that manifest should exist or if `.gitignore`-only is the intended steady state. (2) `completion-check.py` and `next-step.py` both warn this bead's risk level expects a Run Contract section/frontmatter, but B000 declares none — decide whether setup-kind beads should be exempt or need one added. (3) `next-step.py` also flags an adaptive-depth warning that a high-risk/multi-system bead like this should have runtime/manual/external verification; only doc-validation and static-advisory checks are recorded so far. (4) `scripts/install-git-hooks.sh` exists but isn't wired into B000's declared checks or scope — surfaced but intentionally not run.
 - Follow-up bead needed: (1) resolve the missing `_maintainer/PUBLIC-REPO-IGNORE-MANIFEST.md` (create it or confirm `.gitignore`-only is final). (2) decide Run Contract policy for setup-kind beads and update `tasks/reference/RECOVERY-PROTOCOL.md`/bead template accordingly. (3) if runtime/manual verification is still required for B000 risk level, run and record it before promotion. (4) decide whether/when `scripts/install-git-hooks.sh` should be run and by which bead, since it mutates local git config and was intentionally left out of B000.
 - Blocked escape: not needed while status is `in_progress`
+- Reference follow-through: resolved because PRD-023, affected protocols, public docs, package inventory, log taxonomy, maintainer changelog, roadmap journal, roadmap maintenance, generated PRD HTML, generated docs HTML, and roadmap HTML were reviewed or refreshed for the implemented-bead reversal workflow.
 - Evidence source: `logs/check-results.jsonl`
 
 ## Handback
@@ -130,3 +128,5 @@ Install and review PrecodeOS as an install-ready package baseline, including the
 - Package-baseline scope is accepted.
 - Proposed next bead: `B001 — Compile FEATURES.md from approved PRD-001 (Product Discovery Validation) and PRD-002 (Bootstrap Confidence Lane)`, following the "Approved PRD -> FEATURES.md compile" handoff in `tasks/reference/IDEA-TO-PRD-WORKFLOW.md`.
 - Do not activate B001 until Dan approves the transition with `python3 scripts/bead-transition.py --approve`.
+- Do not activate a next bead until the project owner/user approves a separate transition proposal with `python3 scripts/bead-transition.py --approve`.
+- In an adopted project, approval authority belongs to that project's owner; PrecodeOS creator attribution does not make Dan Sears the install's approval gate.

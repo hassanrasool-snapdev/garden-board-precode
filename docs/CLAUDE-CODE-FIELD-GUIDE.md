@@ -4,13 +4,13 @@
 ## A Bootcamp Companion For Claude Code + PrecodeOS
 
 > AUTHORITY: Beginner-facing public field guide for using Claude Code with PrecodeOS safely and confidently.
-> NOT_AUTHORITY: Active memory, product decisions, task selection, PRD approval, bead activation, generated evidence truth, or maintainer-only roadmap planning.
+> NOT_AUTHORITY: Active memory, product decisions, task selection, PRD approval, bead activation, generated evidence truth, or private roadmap planning.
 > LOAD_WHEN: A beginner wants a readable companion for Claude Code sessions, prompts, review habits, and PrecodeOS operating confidence.
 > CLASS: reference
 
 Creator: Dan Sears / Recode
-Document version: v0.1.9
-Last updated: 2026-05-31
+Document version: v0.1.19
+Last updated: 2026-06-30
 Companion to: `docs/PRECODE-USER-GUIDE.md`
 
 ---
@@ -22,6 +22,16 @@ This guide is for first-time students and non-technical builders using Claude Co
 Read it once, front to back, before your first session. After that, keep it open alongside your laptop and jump to whatever section you need. The **Prompt Cookbook** and **Quick Reference Card** are the sections you'll reach for most.
 
 This guide assumes your project and Claude Code are already installed. Claude Code may appear as a VS Code panel, a terminal-style chat, or another school-provided surface. If you cannot find Claude Code or open your project folder, ask your instructor or engineer before starting.
+
+If you are still exploring an idea before the project exists, use First PRD Walkthrough in Claude Cowork, Claude, or an equivalent planning surface. Product Ideation Workbook and Precode Idea Coach are steps inside that route, not separate commands to choose between.
+
+First-product spine: `Idea -> Brief -> Packet -> Intake -> PRD -> Bead -> Proof -> Review -> Close`.
+
+Before Claude Code writes code, the pre-repo goal is a reviewed Conviction Packet / Precode Ingestion Packet: user, painful before moment, better after moment, current workaround or evidence, primary hypothesis or learning target, strongest evidence, weakest assumption, MVP-ready first slice, not-yet list, smallest learning step, and recommended next Precode path. That packet is evidence only. Bring it through Local Source Intake before PRD shaping; human PRD approval is required before decomposition, bead activation, or implementation.
+
+When an idea should become future work, use the Plan Mode Candidate Craft Loop: `Idea -> Plan Mode -> Candidate Queue -> Plan Mode -> Implementation Plan -> Approved Bead -> Build`. In Claude Code, use Plan Mode. If you are in Codex, use `/plan`; in another agent, ask for an equivalent read-only planning mode. Plan Mode is required before developing a Candidate Queue entry and again before developing an implementation plan for a selected candidate. Neither output approves a PRD, chooses tasks, activates a bead, updates `tasks/todo.md`, or permits code.
+
+Do not start a beginner session by choosing among advanced surfaces. Review Lanes, Release Readiness, Goal Frames, Ralph, Attribution, Hypothesis Review, Plan Loop, Build-React-Learn, Artifact Chooser, team coordination, reversal, and proof tracing are conditional support tools. Use them only when the active stage, risk, support role, recovery path, or explicit question calls for one.
 
 ---
 
@@ -92,7 +102,35 @@ Field rule: one bead, one feature slice, one chat. When you finish and accept a 
 - [ ] I have not asked Claude to work on two things at once
 - [ ] I am in the project root folder, and I have not renamed it
 
-If this is your first coding session after Experience design, you may not have a bead yet. In that case, bring Claude Code your approved bootcamp PRD input and completed Student Experience Ingestion Packet, then ask Claude to create one bead before coding. Do not ask Claude to start building directly from a design canvas.
+If this is your first coding session after Experience design, you may not have a bead yet. In that case, bring Claude Code your approved bootcamp PRD input and completed Student Experience Ingestion Packet, then ask Claude to create one bead before coding. The packet should include the design-tool brief used to create the rough Experience artifact, plus the artifact itself. Before you paste it in, complete the packet's "Complete Before Claude Code Handoff" checklist and Core Spine Gate. If required fields are missing or the Core Spine Gate is blocked, Claude should ask for the missing information and stop. Do not ask Claude to start building directly from a design canvas.
+
+The safe path is:
+
+```text
+completed Experience packet
+  -> Claude Code checks required fields
+  -> Core Spine Gate is met
+  -> one candidate core-spine bead
+  -> you approve the bead through Precode
+  -> coding begins
+  -> demo evidence and feedback go into completion evidence
+```
+
+Target-user feedback, screenshots, and demo notes are evidence. They can shape the next safe question or follow-up bead, but they do not approve a PRD, accept implementation, or let Claude skip the normal Precode review decision.
+
+If your packet has a bootcamp-approved PRD-like input but no formal Precode PRD shard yet, Claude should produce a candidate bead proposal only and stop. It should not activate work or code until the normal Precode intake or PRD promotion path has happened.
+
+If this is your first Claude Code session after idea discovery, you may have a Conviction Packet but no PRD or bead yet. Bring the packet into Local Source Intake first. Do not ask Claude Code to turn the packet directly into code, and do not let it skip from discovery evidence to implementation.
+
+Use this Local Source Intake prompt:
+
+```text
+Use Local Source Intake on this Conviction Packet.
+
+Treat it as evidence, not authority. Summarize stable facts, assumptions, conflicts, open questions, current workaround or evidence, primary hypothesis or learning target, strongest evidence, weakest assumption, candidate PRD inputs, likely owner files, and recommended next safe Precode workflow.
+
+Do not write a PRD, create beads, update PRODUCT.md, or code until I review the intake summary and approve the next step.
+```
 
 **Fill in before every session:**
 
@@ -371,6 +409,15 @@ I'll approve the approach before you start.
 ```
 *Why it works: Separates thinking from doing. Catches wrong directions early.*
 
+**Use Plan Mode for candidate work**
+```
+Use Plan Mode for this idea before it becomes a Candidate Queue entry.
+If I later pick the candidate, use Plan Mode again before writing an
+implementation plan. Do not activate a bead or code until Precode's normal
+approval gates are satisfied.
+```
+*Why it works: Keeps a promising idea from silently becoming active work.*
+
 ---
 
 **Keep a 4-week MVP small**
@@ -597,6 +644,8 @@ Before clearing for the next feature slice, make sure the accepted slice has evi
 ## When Things Go Sideways
 
 These are the common problems beginners hit. Each one has a name, a 2-sentence description, and a recovery prompt.
+
+For a shared PrecodeOS prompt source, use the No-Engineer Fallback Prompt Pack in `tasks/reference/PROMPT-PATTERNS.md`. It covers agent-lost, checks-failed, app-will-not-start, approved-too-much, copied-wrong-files, and stop-or-continue moments while routing back to the Recovery Protocol.
 
 ---
 

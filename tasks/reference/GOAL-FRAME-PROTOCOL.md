@@ -9,14 +9,16 @@
 Creator: Dan Sears / Recode
 License: Apache-2.0
 Copyright: © 2026 Dan Sears / Recode
-Document version: v0.1.2
-Last updated: 2026-05-11
+Document version: v0.1.4
+Last updated: 2026-06-21
 
 ## Purpose
 
 A Goal Frame is reviewed orientation for a workflow arc.
 
 It helps a builder and agent remember what current work is in service of before choosing a workflow. It does not choose tasks, approve work, replace PRDs, activate beads, or expand active memory.
+
+Use `CANDIDATE-QUEUE.md` and `tasks/reference/CANDIDATE-QUEUE-PROTOCOL.md` when the user needs to park multiple candidate intents, review evidence, rank candidates for review, assign product-value ratings, group themes, sketch near-beads, or decide what deserves promotion. A Goal Frame orients one durable direction; the Candidate Queue preserves many possible intents without making them tasks.
 
 Active memory remains exactly:
 
@@ -73,7 +75,7 @@ Keep the fields plain-English and short. If a Goal Frame needs many steps, it is
 Agents and generated helpers may suggest a Goal Frame when:
 
 - broad user intent sounds durable
-- a Product Ideation Workbook becomes a Precode Ingestion Packet
+- a Product Ideation Workbook becomes a Conviction Packet / Precode Ingestion Packet
 - Local Source Intake finds stable intent
 - a PRD draft lacks a clear outcome
 - a bead proposal needs an execution-level orientation
@@ -83,7 +85,7 @@ Auto-suggestion means "draft a Goal Frame for review." It never means silently c
 
 ## Workbook Candidate Flow
 
-The Product Ideation Workbook may produce a `Candidate Goal Frame For Precode Review` inside its Precode Ingestion Packet.
+The Product Ideation Workbook may produce a `Candidate Goal Frame For Precode Review` inside its Conviction Packet / Precode Ingestion Packet.
 
 That candidate is local source evidence only. It is not a persisted Goal Frame until Local Source Intake summarizes it, the user reviews it, and the user reaffirms whether it should be promoted into the `## Goal Frame` section of `PRODUCT.md` or another allowed owner file.
 
@@ -93,7 +95,7 @@ Use this path:
 Initial Direction -> workbook refinement -> Candidate Goal Frame -> Local Source Intake -> user reaffirmation -> PRODUCT.md Goal Frame
 ```
 
-If the candidate is conflicting, incomplete, stale, too task-like, or broader than the product constitution can own, keep it as intake evidence and ask the user whether to revise, retire, split, or route it to a PRD, bead, or `DECISIONS.md`.
+If the candidate is conflicting, incomplete, stale, too task-like, or broader than the product constitution can own, keep it as intake evidence and ask the user whether to revise, retire, split, queue it in `CANDIDATE-QUEUE.md`, or route it to a PRD, bead, or `DECISIONS.md`.
 
 ## Reaffirmation Rules
 
@@ -107,6 +109,20 @@ Reaffirmation is required before a Goal Frame guides future workflow when:
 - the builder is unsure whether the goal still applies
 
 If the frame is stale, ask the user to reaffirm, revise, retire, or split it before using it.
+
+## Fit Check
+
+Before a Goal Frame guides workflow selection, check whether it still fits the current state.
+
+Ask for reaffirmation when:
+
+- required fields are missing or malformed
+- `Owner file` does not match the file that contains the Goal Frame
+- the frame reads like a backlog, roadmap, task list, sprint, milestone, or implementation plan
+- the frame implies a next task, approval, transition, or shipping action
+- the active PRD, bead, evidence, or user direction has moved beyond the frame
+
+The safe responses are reaffirm, revise, retire, split, or route the changed intent to the correct owner file. Do not use a questionable Goal Frame as workflow guidance while the fit check is unresolved.
 
 ## Boundaries
 
@@ -130,6 +146,6 @@ Goal Frames must not:
 
 ## Script Support
 
-`scripts/goal-frame-check.py` is advisory. It may warn about missing reaffirmation, task-list-like Goal Frames, missing fields, conflicts with active state, or generated output treating a Goal Frame as authority.
+`scripts/goal-frame-check.py` is advisory. It may warn about missing reaffirmation, malformed dates, owner-file mismatches, task-list-like Goal Frames, missing fields, conflicts with active state, or generated output treating a Goal Frame as authority. An active Goal Frame with fit blockers should be treated as `reaffirm_needed` until the user reaffirms, revises, retires, or splits it.
 
-`scripts/next-step.py` may read Goal Frames as advisory context. It may recommend reaffirmation before workflow guidance. It must not treat Goal Frames as task authority.
+`scripts/next-step.py` may read Goal Frames as advisory context. It may recommend reaffirmation before workflow guidance and may route the next decision to this protocol when the current Goal Frame is stale or overreaching. It must not treat Goal Frames as task authority.

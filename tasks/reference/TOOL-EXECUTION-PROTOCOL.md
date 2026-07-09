@@ -9,8 +9,8 @@
 Creator: Dan Sears / Recode
 License: Apache-2.0
 Copyright: © 2026 Dan Sears / Recode
-Document version: v0.1.6
-Last updated: 2026-05-17
+Document version: v0.1.16
+Last updated: 2026-07-08
 
 ## Purpose
 
@@ -22,7 +22,17 @@ A command can be useful without proving the work is done. Precode separates:
 - verification evidence: a check proved something and was recorded
 - user approval: a human approved a risky action
 
+Tool execution is part of PrecodeOS's advisory repo-native harness contract. Command classes, run contracts, generated sidecars, recorded checks, and transparent facades make agent work inspectable, but they are not an agent runtime, sandbox, command approval layer, registry, optional pack, package manager, install/update system, or enforcement layer.
+
 Use `tasks/reference/AGENT-ROUTING-PROTOCOL.md` when choosing between low-token read-only tools, browser or screenshot-heavy tools, delegated agents, and external mutation tools.
+
+Use `tasks/reference/RALPH-LOOP-PROTOCOL.md` when a host or user wants a bounded retry loop around one active bead. Ralph can record attempts and validators, but it is still subject to this protocol's command classes and approval rules.
+
+Use `scripts/precode_cli.py` or the optional local `precode` console command only as a facade over trusted repo commands. A wrapper command inherits the underlying command's tool-call class, approval gates, side effects, and evidence limits. It must print the underlying command before running it and must not approve work, hide mutation, widen files in play, mutate external systems, define package update behavior, or make generated output authoritative.
+
+Command surface triage is reader guidance only. Grouping commands by beginner daily work, setup/support/recovery, advanced evidence/review, and maintainer validation does not change tool-call classes, approve commands, choose tasks, create a router or registry, expand wrapper behavior, or make generated output authoritative.
+
+`scripts/clarity-scenario-check.py` includes regression fixtures for command classification, generated-refresh demotion, optional CLI facade delegation, missing setup-apply approval, and Ralph approval-needed attempt handling. These fixtures prove boundary wording and refusal behavior stay stable; they are not command approval or verification proof for unrelated work.
 
 Active memory remains exactly:
 
@@ -56,6 +66,8 @@ When a bead expects risky tools, the bead should name:
 
 Low-risk doc or validation beads can rely on the normal `Checks`, `Stop If`, and `Closeout Evidence` sections. Sensitive or external work should be explicit before the command runs.
 
+Dependency installs and other local mutations are not automatically forbidden, but they are still side effects. They may continue only when the expected files stay inside `files_in_play` and the bead does not touch a sensitive surface. Ask first when the command changes dependencies, migrations, generated authority-like files, secrets, auth, data, payments, deployment, external services, releases, or shared branches.
+
 ## Allowed Actions
 
 Risk-triggered run contracts use allowed actions as the plain-language wrapper over capability leases. A capability lease is not new permission; it is a stricter statement of the permissions already implied by the active bead, `files_in_play`, tool-call classes, approval gates, and stop conditions.
@@ -66,9 +78,13 @@ Use a bead Run Contract when sensitive, external, destructive, or `bounded-afk` 
 - allowed tool classes
 - forbidden actions
 - approval required before risky actions
+- proof needed and re-entry evidence
+- stop conditions
 - expiration condition
 
-The lease is advisory contract state. It does not override sandbox permissions, approve commands automatically, widen `files_in_play`, or bypass user approval. `python3 scripts/run-contract-check.py` warns when allowed actions are broader than the active bead or when risky work lacks approval and recovery details.
+The lease is advisory contract state. It does not override sandbox permissions, approve commands automatically, widen `files_in_play`, skip recorded proof, accept review, merge work, or bypass user approval. `python3 scripts/run-contract-check.py` warns when allowed actions are broader than the active bead or when risky or bounded-AFK work lacks proof, re-entry evidence, approval, stop, or recovery details.
+
+Future host adapters may consume `logs/run-contract.json` or `logs/run-contract.yaml` more strictly after real use proves the advisory contract is stable. That future path would still require extension review and must not silently create command approval, runtime enforcement, package-manager behavior, or generated-output authority.
 
 ## Evidence Distinction
 
@@ -82,11 +98,17 @@ bash scripts/record-check.sh -- <command>
 
 A logged tool run does not count as a passing check unless it is also recorded through `record-check.sh` or accepted in Closeout Evidence with the required manual verification format.
 
-Guardrail checks such as `python3 scripts/files-in-play-check.py`, `python3 scripts/bead-depth-check.py`, and `python3 scripts/next-step.py` are advisory evidence. They can warn, orient, or suggest a pause, but they do not approve commands, authorize out-of-scope edits, or replace explicit user approval for sensitive or external mutation.
+`python3 scripts/session-friction-check.py` runs Session Friction Review as a read-only advisory check over safe local ledgers and compiled summaries. It may flag repeated failure categories, missing failure categories, unavailable commands or dependencies, sandbox or approval blocks, stale check or closeout evidence, generated refresh without verification, reviewed-memory context pressure, or no safe evidence found. Each finding must cite source evidence, confidence, freshness, proposed destination, and a suggested next human review step. The output is generated evidence only: it must not auto-edit active memory, shims, reviewed memory, owner files, generated reports, or command wrappers, and it must not approve commands, select tasks, promote memory, accept review, or create package-manager behavior.
+
+Guardrail checks such as `python3 scripts/files-in-play-check.py`, `python3 scripts/bead-depth-check.py`, and `python3 scripts/next-step.py` are advisory evidence. They can warn, orient, or suggest a pause, but they do not approve commands, authorize out-of-scope edits, or replace explicit user approval for sensitive or external mutation. If adaptive depth warns before a command, the agent should explain the warning's shortest next action and either fix the bead metadata, strengthen proof, ask for approval, or split scope before treating the command path as clear.
 
 `next-step` is the canonical generated router for the next human decision. Its `load_plan`, `single_next_protocol`, and `context_footprint` fields are context-routing evidence only; they do not approve tool calls or widen allowed tool classes.
 
-`python3 scripts/files-in-play-check.py --command "<command summary>"` may classify a command as `continue`, `approval needed`, or `stop`. That classification is a beginner-facing stop sign, not permission. If it says approval is needed or stop, the agent must pause and ask for explicit user approval or a narrower path before running the command.
+`python3 scripts/ralph-loop.py` is a bounded bead-attempt engine. It may run one explicit attempt command and a validator set, then write `logs/ralph-attempts.jsonl` and `logs/ralph-summary.md`. Ralph does not invent commands, approve risky commands, accept work, or approve transitions.
+
+`python3 scripts/candidate-queue.py` is an approval-gated local Candidate Queue helper. Preview modes are read-only evidence and must say `mutates_now: false`. Apply mode is local mutation and requires explicit `--apply --approve-action <ID>`; that approval is approval for queue writeback only, not PRD approval, bead activation, `tasks/todo.md` mutation, implementation permission, external mutation, or `B###` reservation.
+
+`python3 scripts/files-in-play-check.py --command "<command summary>"` may classify a command as `continue`, `approval needed`, or `stop`. That classification is a beginner-facing stop sign, not permission. If it says approval is needed or stop, the agent must pause and ask for explicit user approval or a narrower path before running the command. If it says continue for a local mutation, keep the mutation inside `files_in_play` and stop if the command would install dependencies, widen scope, touch sensitive surfaces, or rewrite generated evidence as if it were authority.
 
 `python3 scripts/files-in-play-check.py --edit-lock` is also advisory. It compares current changed paths with the active bead's `files_in_play` and generated-output exceptions. It does not create a filesystem lock, approve edits, or replace human review.
 
@@ -117,6 +139,10 @@ External mutations require all of these:
 - the user approves the manual gate
 - post-action evidence is recorded
 
+For GitHub Collaboration Hub work, external mutation includes enabling or disabling Issues, changing issue templates in the live repository outside a normal code change, creating or editing labels, creating or editing project boards, assigning issues, commenting on issues or pull requests, closing issues, transferring issues, pinning or locking issues, approving pull requests, rerunning workflows, and changing repository settings. Public issue intake is source evidence; it is not approval for any of those actions.
+
+For delegated re-entry, tool logs, agent summaries, CI status, PR status, review comments, workflow runs, and cloud-agent completion notes are evidence only. They may help fill scope returned, changed files, checks and results, manual verification, unresolved risks, external status evidence, and forbidden actions not taken, but they do not approve commands, accept implementation, approve merge, approve transition, mutate GitHub, deploy, release, or promote owner-file changes.
+
 Scheduled audits, importers, generated reports, and advisory checks must remain read-only.
 
 ## Tool Routing Preference
@@ -133,11 +159,15 @@ This preference does not replace evidence requirements. A cheap tool answer is s
 
 When a host supports subagents, map them to Precode's compact role contracts instead of broad personas. Explorer should stay read-only, Builder should stay inside files in play, and Review should judge evidence rather than continue implementation.
 
+AI-readable indexes such as `llms.txt` are context-routing aids only. They can help an agent choose a small starting source, but current-state claims still require direct inspection of active memory, the active bead, source Markdown, or generated evidence.
+
 ## Secret Handling
 
 Never store secrets, tokens, credentials, dashboard values, private keys, raw private transcripts, or sensitive raw command output in `logs/tool-runs.jsonl`.
 
 If a tool touches secrets, log only that the action was `secret_bearing`, whether it was approved, and where safe redacted evidence lives.
+
+Do not store long raw command output, secrets, credentials, or dashboard values in Ralph attempt logs. Store short summaries and safe output references only.
 
 ## Logging Tool Runs
 

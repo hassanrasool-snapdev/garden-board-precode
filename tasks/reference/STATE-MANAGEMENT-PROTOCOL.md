@@ -9,8 +9,8 @@
 Creator: Dan Sears / Recode
 License: Apache-2.0
 Copyright: © 2026 Dan Sears / Recode
-Document version: v0.1.3
-Last updated: 2026-05-11
+Document version: v0.1.6
+Last updated: 2026-06-23
 
 ## Purpose
 
@@ -34,6 +34,7 @@ Use `tasks/reference/INTENT-ORCHESTRATION-PROTOCOL.md` when state drift involves
 | Bead frontmatter | machine-readable bead state | narrative explanation |
 | Bead sections | human execution contract and closeout | global product decisions |
 | Bead Run Contract | risk-triggered allowed actions, proof needed, approval gates, and expiration | active memory, automatic command approval, or broader scope than the bead |
+| Reversal bead fields | superseded bead, reversal target, reversal reason, preserved behavior, and reversal proof for a separate undo/supersession bead | reopening `done` beads, deleting evidence, rewriting logs, or creating a new state |
 | PRDs and `FEATURES.md` | approved product definition and requirement inventory | active task selection |
 | Goal Frames inside owner files | reviewed durable orientation for workflow selection | backlog, roadmap, implementation plan, approval, or active task |
 | Reference docs | durable protocols and ownership rules | active execution state |
@@ -47,9 +48,12 @@ Use `tasks/reference/INTENT-ORCHESTRATION-PROTOCOL.md` when state drift involves
 - `tasks/todo.md` is the current pointer and current execution view.
 - Bead files are the durable execution contracts.
 - Bead Run Contract sections are canonical for risk-triggered execution policy when present.
+- Reversal or supersession details belong in the new reversal bead and its Closeout Evidence. The superseded bead remains historical evidence and should not be reopened to make history look cleaner.
 - JSON/JSONL logs are historical evidence.
 - Generated files are compiled snapshots only.
 - `logs/run-contract.json` and `logs/run-contract.yaml` are generated execution profiles, not authority.
+- `logs/ralph-attempts.jsonl` and `logs/ralph-summary.md` are generated Ralph attempt evidence, not review acceptance, command approval, task selection, or transition approval.
+- `logs/work-graph.json` and `logs/work-graph.md` are generated relationship evidence, not task selection, transition approval, active memory, or a second tracker.
 - Goal Frames inside owner files are advisory orientation. If stale or conflicting, they require reaffirmation before they guide workflow selection.
 - If generated output conflicts with active memory or a bead, inspect the source file and regenerate the output.
 
@@ -70,6 +74,7 @@ Generated reports should be refreshed after:
 - recorded checks
 - bead closeout updates
 - bead transitions
+- bead dependency, PRD, primary-authority, files-in-play, follow-up, or transition-proposal edits
 - session start, checkpoint, handoff, or close events
 - scheduled audits
 - edits to authority contracts or reference protocols

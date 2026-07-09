@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-# Version: v0.1.20
-# Last updated: 2026-05-28
+# Version: v0.1.41
+# Last updated: 2026-07-04
 # Owner: PrecodeOS
 # Created by Dan Sears / Recode.
 # SPDX-License-Identifier: Apache-2.0
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from fnmatch import fnmatch
 import json
@@ -22,12 +21,41 @@ from os_parser import (
     colon_bullets,
     extract_anchor,
     extract_contract_values,
-    first_bullet,
     read_text,
-    split_frontmatter,
     strip_inline_code,
 )
+from precode_outputs import (
+    progress_payload,
+    render_memory_index_markdown,
+    render_progress_markdown,
+    write_compiled_sidecars,
+    write_json,
+)
+from precode_doctor import build_doctor_dashboard
 from precode_routing import next_step_guidance
+from precode_state import (
+    BeadRecord,
+    bead_paths,
+    goal_frame_candidate_paths,
+    heading_title,
+    latest_by_command,
+    load_jsonl,
+    int_or_none,
+    normalize_bool,
+    normalize_inline_status_value,
+    normalize_list,
+    normalize_optional,
+    normalize_status,
+    number_or_none,
+    parse_check_command,
+    parse_next_bead_reference,
+    read_bead,
+    read_todo_state,
+    rel_path,
+    repo_root,
+    run_git,
+    split_list_value,
+)
 
 
 APP_DIR = "app"
@@ -37,14 +65,180 @@ ADAPTER_DOCS = [
     "adapters/ADAPTER-INDEX.md",
     "adapters/CLAUDE.md",
     "adapters/CODEX.md",
+    "adapters/COPILOT.md",
     "adapters/GEMINI.md",
     "adapters/ANTIGRAVITY.md",
     "adapters/CURSOR.md",
 ]
-FRONTMATTER_EMPTY_MARKERS = {"", "none", "n/a", "na", "null", "not applicable"}
+AUTHORITY_SURFACE_CLASSES: dict[str, dict[str, Any]] = {
+    "active-memory": {
+        "label": "Active memory",
+        "patterns": ACTIVE_MEMORY,
+        "authority": "Always-loaded operating state for a Precode session.",
+        "not_authority": "Does not replace owner files, PRDs, beads, generated evidence review, or human approval.",
+        "generated": False,
+        "public_package": True,
+    },
+    "owner-reference-doc": {
+        "label": "Owner and reference docs",
+        "patterns": ["*.md", "docs/*.md"],
+        "authority": "Durable package, product, architecture, policy, and user-facing reference meaning.",
+        "not_authority": "Does not activate work, approve transitions, or make generated evidence true.",
+        "generated": False,
+        "public_package": True,
+    },
+    "protocol": {
+        "label": "Protocols",
+        "patterns": ["tasks/reference/*.md"],
+        "authority": "Repeatable workflow rules and extension boundaries outside active memory.",
+        "not_authority": "Does not select tasks, approve PRDs, activate beads, or override owner files.",
+        "generated": False,
+        "public_package": True,
+    },
+    "prd": {
+        "label": "PRDs",
+        "patterns": ["tasks/prds/*.md"],
+        "authority": "Approved destination shards and requirement-level intent.",
+        "not_authority": "Does not activate implementation by itself or prove completion.",
+        "generated": False,
+        "public_package": True,
+    },
+    "bead": {
+        "label": "Beads",
+        "patterns": ["tasks/beads/*.md"],
+        "authority": "Executable journey units when approved and pointed to by active task state.",
+        "not_authority": "Does not supersede PRDs, owner files, active memory, or human acceptance.",
+        "generated": False,
+        "public_package": True,
+    },
+    "template": {
+        "label": "Templates",
+        "patterns": ["tasks/templates/*.md"],
+        "authority": "Copyable artifact shapes for source evidence, proposals, and completion evidence.",
+        "not_authority": "Does not approve product decisions, bead activation, acceptance, or implementation.",
+        "generated": False,
+        "public_package": True,
+    },
+    "adapter": {
+        "label": "Adapters",
+        "patterns": ["adapters/*.md"],
+        "authority": "Tool-specific compatibility guidance pointing back to the shared operating model.",
+        "not_authority": "Does not become an alternate Precode system or expand active memory.",
+        "generated": False,
+        "public_package": True,
+    },
+    "shim": {
+        "label": "Shims",
+        "patterns": SHIM_DOCS,
+        "authority": "Compatibility pointers for tools that auto-load a conventional instruction file.",
+        "not_authority": "Does not replace AGENT.md, active memory, PRDs, owner files, or implementation status.",
+        "generated": False,
+        "public_package": True,
+    },
+    "mode": {
+        "label": "Mode contracts",
+        "patterns": ["modes/*.md"],
+        "authority": "Compact role contracts for bounded agent behavior.",
+        "not_authority": "Does not choose tasks, approve transitions, or override active memory.",
+        "generated": False,
+        "public_package": True,
+    },
+    "log-reference": {
+        "label": "Log reference docs",
+        "patterns": ["logs/LOG-EVIDENCE-TAXONOMY.md"],
+        "authority": "Public reference guidance for generated evidence families.",
+        "not_authority": "Does not make generated logs authoritative or sufficient proof by itself.",
+        "generated": False,
+        "public_package": True,
+    },
+    "generated-public-html": {
+        "label": "Generated public HTML",
+        "patterns": ["docs-html/*.html", "tasks/prds-html/*.html"],
+        "authority": "Committed reading and review surfaces generated from canonical Markdown.",
+        "not_authority": "Does not replace source Markdown, approve PRDs, activate beads, or persist exported edits.",
+        "generated": True,
+        "public_package": True,
+    },
+    "generated-report": {
+        "label": "Generated reports and sidecars",
+        "patterns": ["OS-HEALTH.md", "PRECODE-HELP.md", "PROGRESS.md", "logs/*.json", "logs/*.jsonl", "logs/*.md", "logs/*.yaml"],
+        "authority": "Evidence and inspection output compiled from source files and recorded activity.",
+        "not_authority": "Does not select tasks, approve work, rewrite owner files, or become proof without review.",
+        "generated": True,
+        "public_package": True,
+    },
+    "script": {
+        "label": "Scripts",
+        "patterns": ["scripts/*.py", "scripts/*.sh"],
+        "authority": "Repo-local validation, compilation, routing, audit, and evidence generation behavior.",
+        "not_authority": "Does not approve user decisions, hide mutation, or become package-manager behavior.",
+        "generated": False,
+        "public_package": True,
+    },
+    "workflow": {
+        "label": "Workflows",
+        "patterns": [".github/workflows/*.yml", ".github/PULL_REQUEST_TEMPLATE.md"],
+        "authority": "Repository validation automation and pull-request evidence prompts.",
+        "not_authority": "Does not merge, release, approve roadmap direction, or replace maintainer review.",
+        "generated": False,
+        "public_package": True,
+    },
+    "maintainer-private": {
+        "label": "Maintainer-private surfaces",
+        "patterns": ["_maintainer/**"],
+        "authority": "Private local maintainer planning, roadmap, history, and review material.",
+        "not_authority": "Not public package authority, active memory, generated proof, task selection, or user workflow guidance.",
+        "generated": False,
+        "public_package": False,
+    },
+}
 PENDING_MARKERS = {"pending", "blocked", "not recorded", "unavailable", "missing", "fail", "failed", "needs_info", "manual_testing"}
 APPROVED_MARKERS = ("accepted", "approve", "approved")
 VERIFICATION_TIERS = {"static", "unit", "integration", "browser", "manual", "external"}
+RELEASE_EVIDENCE_FIELDS = {
+    "requirement_or_behavior_proven": "Requirement or behavior proven",
+    "evidence_lane": "Evidence lane",
+    "recorded_source": "Recorded source",
+    "smoke_path_and_result": "Smoke path and result",
+    "docs_or_support_freshness": "Docs or support freshness",
+    "rollback_path_or_blocked_escape": "Rollback path or blocked escape",
+    "approvals_still_required": "Approvals still required",
+    "decision_state": "Decision state",
+    "remaining_uncertainty": "Remaining uncertainty",
+}
+RELEASE_PROFILE_FIELDS = {
+    "candidate_label": "Candidate label",
+    "release_target_or_environment": "Release target or environment",
+    "changed_surfaces": "Changed surfaces",
+    "affected_users_or_workflows": "Affected users or workflows",
+    "recorded_checks_and_results": "Recorded checks and results",
+    "smoke_path_and_result": "Smoke path and result",
+    "browser_or_manual_verification_status": "Browser or manual verification status",
+    "docs_or_support_freshness": "Docs or support freshness",
+    "rollback_path_or_blocked_escape": "Rollback path or blocked escape",
+    "known_risks_and_remaining_uncertainty": "Known risks and remaining uncertainty",
+    "approvals_still_required": "Approvals still required",
+    "decision_state": "Decision state",
+}
+RELEASE_DECISION_STATES = {"candidate", "needs evidence", "blocked", "ready for human release decision"}
+REVERSAL_WORKFLOW_FIELDS = {
+    "superseded_bead": "Superseded bead",
+    "reversal_target": "Reversal target",
+    "reversal_reason": "Reversal reason",
+    "preserved_behavior": "Preserved behavior",
+    "reversal_proof": "Reversal proof",
+    "approvals_still_required": "Approvals still required",
+}
+REVERSAL_TRIGGER_TERMS = {
+    "reversal bead",
+    "reversal target",
+    "reversal reason",
+    "superseded bead",
+    "supersession",
+    "already-implemented",
+    "implemented bead needs reversal",
+    "git revert",
+}
 DELEGATION_MODES = {"human_in_loop", "afk_candidate", "human_required"}
 TEST_STRATEGIES = {"failing_first", "characterization", "static_only", "manual_only", "not_applicable"}
 REVIEW_CONTEXTS = {"same_session_ok", "fresh_context_recommended", "fresh_context_required"}
@@ -109,21 +303,31 @@ HORIZONTAL_SLICE_TERMS = {
     "test later",
 }
 USER_FACING_TERMS = {"user-facing", "dashboard", "screen", "page", "route", "frontend", "ui", "browser", "user can", "visible"}
-GENERATED_REPORTS = ["PRECODE-HELP.md", "PROGRESS.md", "OS-HEALTH.md", "logs/learning-diary.md", "logs/memory-index.md", "logs/scheduled-audit.md"]
-LOOP_FRESHNESS_REPORTS = {"PRECODE-HELP.md", "PROGRESS.md", "OS-HEALTH.md", "logs/learning-diary.md", "logs/memory-index.md", "logs/scheduled-audit.md"}
+GENERATED_REPORTS = ["PRECODE-HELP.md", "PROGRESS.md", "OS-HEALTH.md", "logs/work-graph.md", "logs/build-attribution-ledger.md", "logs/bead-build-journal.md", "logs/learning-diary.md", "logs/memory-index.md", "logs/scheduled-audit.md"]
+LOOP_FRESHNESS_REPORTS = {"PRECODE-HELP.md", "PROGRESS.md", "OS-HEALTH.md", "logs/work-graph.md", "logs/build-attribution-ledger.md", "logs/bead-build-journal.md", "logs/learning-diary.md", "logs/memory-index.md", "logs/scheduled-audit.md"}
+GENERATED_HTML_PREFIXES = ("docs-html/", "tasks/prds-html/")
+TEAM_COLLABORATION_GENERATED_WARNING = "Team collaboration preview output is generated evidence only and must not choose work, approve merge, or replace coordinator review."
+SESSION_FRICTION_GENERATED_WARNING = "Session Friction Review output is generated evidence only and must not choose work, promote memory, edit owner files, or approve commands."
+BUILD_ATTRIBUTION_GENERATED_WARNING = "Build Attribution Ledger output is generated evidence only and must not choose work, assign blame, score contributors, accept implementation, approve merge, or replace bead closeout review."
 GENERATED_JSON_FAMILIES = {
     "logs/*.json",
     "logs/*.jsonl",
     "logs/check-output/*",
     "logs/scheduled-audit-output/*",
+    "logs/os-checkpoints/*",
 }
 LOCAL_HYGIENE_RETENTION_DAYS = 90
 LOCAL_HYGIENE_BULKY_LOG_DIRS = {"logs/check-output", "logs/scheduled-audit-output"}
+LOCAL_HYGIENE_EXPECTED_LOG_FAMILIES = {"logs/os-checkpoints"}
 LOCAL_HYGIENE_EXPECTED_LOG_FILES = {
     "logs/LOG-EVIDENCE-TAXONOMY.md",
     "logs/adapter-index.json",
     "logs/agent-spend.jsonl",
     "logs/authority-map.json",
+    "logs/bead-build-journal.jsonl",
+    "logs/bead-build-journal.md",
+    "logs/build-attribution-ledger.json",
+    "logs/build-attribution-ledger.md",
     "logs/bead-transitions.jsonl",
     "logs/check-results.jsonl",
     "logs/file-inventory.json",
@@ -153,8 +357,31 @@ LOCAL_HYGIENE_EXPECTED_LOG_FILES = {
     "logs/scheduled-audit.json",
     "logs/scheduled-audit.md",
     "logs/shim-index.json",
+    "logs/session-friction-review.json",
     "logs/tool-runs.jsonl",
+    "logs/team-collaboration-preview.json",
+    "logs/work-graph.json",
+    "logs/work-graph.md",
     "logs/workflow-map.json",
+}
+REFERENCE_FOLLOWTHROUGH_TERMS = {
+    "authority",
+    "boundary",
+    "command",
+    "docs",
+    "documentation",
+    "generated",
+    "release",
+    "roadmap",
+    "setup",
+    "validation",
+    "workflow",
+}
+REFERENCE_FOLLOWTHROUGH_RESOLVED_TERMS = {
+    "resolved",
+    "deferred",
+    "not applicable",
+    "not_applicable",
 }
 LOCAL_HYGIENE_CACHE_NAMES = {
     ".cache",
@@ -195,15 +422,21 @@ RUN_CONTRACT_REQUIRED_REASONS = {
     "destructive",
 }
 COMMAND_DESTRUCTIVE_TERMS = {
+    "rm -r",
     "rm ",
     "rm -rf",
+    "rmdir ",
     "remove ",
     "delete ",
+    "git restore ",
+    "git checkout --",
     "reset --hard",
     "git reset --hard",
     "git clean",
+    "git clean -fd",
     "drop table",
     "drop database",
+    "drop schema",
     "truncate table",
     "delete production",
     "destroy",
@@ -211,24 +444,36 @@ COMMAND_DESTRUCTIVE_TERMS = {
     "push --force",
     "git push --force",
     "rollback production",
+    "prisma migrate reset",
+    "supabase db reset",
 }
 COMMAND_SENSITIVE_TERMS = {
     "secret",
     "token",
     "credential",
     "password",
+    "api key",
+    "private key",
     "env ",
     ".env",
+    "dotenv",
+    "vault",
     "auth",
     "oauth",
     "permission",
     "permissions",
+    "session",
+    "cookie",
     "payment",
     "billing",
     "stripe",
     "migration",
     "migrate",
     "database",
+    "personal data",
+    "private data",
+    "customer data",
+    "pii",
     "deploy",
     "production",
     "--prod",
@@ -240,19 +485,51 @@ COMMAND_SENSITIVE_TERMS = {
 COMMAND_EXTERNAL_MUTATION_TERMS = {
     "deploy",
     "push",
+    "git push",
     "merge",
     "release",
     "publish",
+    "npm publish",
+    "gh release",
     "gh pr merge",
     "gh issue edit",
+    "gh issue close",
     "gh pr comment",
     "gh label",
     "gh workflow run",
+    "gh api",
     "vercel",
+    "fly deploy",
+    "railway",
     "supabase",
+    "supabase db push",
     "stripe",
+    "firebase deploy",
+    "gcloud",
+    "aws ",
 }
-COMMAND_LOCAL_MUTATION_TERMS = {"apply_patch", "write", "edit", "mv ", "cp ", "npm install", "pip install", "migration", "migrate"}
+COMMAND_LOCAL_MUTATION_TERMS = {
+    "apply_patch",
+    "write",
+    "edit",
+    "mv ",
+    "cp ",
+    "touch ",
+    "mkdir ",
+    "npm install",
+    "npm i ",
+    "npm add",
+    "pnpm add",
+    "yarn add",
+    "bun add",
+    "pip install",
+    "python -m pip install",
+    "poetry add",
+    "bundle add",
+    "cargo add",
+    "migration",
+    "migrate",
+}
 COMMAND_VERIFICATION_TERMS = {"test", "check", "validate", "lint", "py_compile", "typecheck", "pytest", "vitest", "jest"}
 COMMAND_GENERATED_REFRESH_TERMS = {"os-health", "next-step", "file-inventory", "memory-index", "scheduled-audit"}
 WORKFLOW_GENERATED_REPORTS = {"OS-HEALTH.md", "PROGRESS.md", "logs/learning-diary.md", "logs/scheduled-audit.md"}
@@ -330,6 +607,49 @@ PATTERN_TERM_GROUPS = {
         "spacing",
     },
 }
+PATTERN_WEAK_TERMS = {
+    "external_service": {"ai"},
+    "state_flow": {"step"},
+    "strategy": {"mode", "provider", "rule", "policy"},
+    "auth_access": {"auth", "access", "security"},
+}
+PATTERN_BEGINNER_DEFAULTS = [
+    {
+        "situation": "one-off copy, layout, styling, or small local behavior",
+        "default_shape": "direct change",
+        "owner_file": "active bead",
+    },
+    {
+        "situation": "external provider, API, webhook, email, payments, or AI service",
+        "default_shape": "adapter or facade",
+        "owner_file": "API.md, ARCHITECTURE.md, or PROJECT-CONTEXT.md",
+    },
+    {
+        "situation": "steps, approvals, statuses, blocked states, queues, or wizards",
+        "default_shape": "state flow",
+        "owner_file": "ARCHITECTURE.md, USER-FLOWS.md, or PRD",
+    },
+    {
+        "situation": "modes, pricing rules, routing rules, policies, or provider choices",
+        "default_shape": "strategy-style boundary",
+        "owner_file": "ARCHITECTURE.md or PROJECT-CONTEXT.md",
+    },
+    {
+        "situation": "important action history or irreversible decisions",
+        "default_shape": "audit trail",
+        "owner_file": "DATA-MODELS.md, SECURITY.md, or ARCHITECTURE.md",
+    },
+    {
+        "situation": "login, roles, permissions, private data, uploads, billing, or security config",
+        "default_shape": "auth/access boundary",
+        "owner_file": "SECURITY.md and ARCHITECTURE.md",
+    },
+    {
+        "situation": "meaningful internal logic, cross-layer behavior, or repeatable business rules",
+        "default_shape": "deep module with interface-first design",
+        "owner_file": "ARCHITECTURE.md, PROJECT-CONTEXT.md, or PRD",
+    },
+]
 PATTERN_NAME_TERMS = {
     "factory",
     "builder pattern",
@@ -357,6 +677,12 @@ MEMORY_FRESHNESS = {"current", "watch", "stale", "superseded"}
 MEMORY_STATUS = {"reviewed", "needs_promotion", "superseded", "archived"}
 MEMORY_SECRET_TERMS = {"api_key", "api key", "token", "password", "secret", "credential", "private key"}
 MEMORY_AUTHORITY_TERMS = {"must implement", "next task", "active memory", "approve transition", "decision:"}
+MEMORY_GENERATED_WARNING = (
+    "Reviewed memory search and indexes are generated evidence only; they do not choose tasks, approve work, "
+    "replace owner files, or expand active memory."
+)
+MEMORY_CARD_CONTEXT_WARNING_CHARS = 8000
+MEMORY_INDEX_CONTEXT_WARNING_CARDS = 25
 GOAL_FRAME_STATUSES = {"draft", "active", "reaffirm_needed", "retired"}
 GOAL_FRAME_HORIZONS = {"session", "feature", "product"}
 GOAL_FRAME_WORKFLOWS = {"intake", "PRD", "prd", "decomposition", "implementation", "review", "repair", "long-horizon"}
@@ -382,307 +708,11 @@ GOAL_FRAME_TASKLIKE_TERMS = {
     "implement ",
     "build ",
     "ship ",
+    "milestone",
+    "sprint",
+    "todo",
 }
 
-
-@dataclass
-class BeadRecord:
-    rel_path: str
-    title: str
-    bead_id: str
-    status: str
-    execution_mode: str
-    bead_kind: str
-    primary_authority: str
-    depends_on: list[str]
-    parent_prd: str
-    requirement_ids: list[str]
-    files_in_play: list[str]
-    checks: list[str]
-    verification_type: list[str]
-    delegation_mode: str
-    test_strategy: str
-    review_context: str
-    complexity: str
-    required_planning_depth: str
-    autonomy_level: str
-    run_contract: dict[str, Any]
-    closeout: dict[str, str]
-    handback: str
-    frontmatter: dict[str, Any]
-    sections: dict[str, str]
-
-
-def repo_root() -> Path:
-    return Path(__file__).resolve().parents[1]
-
-
-def rel_path(path: Path, root: Path) -> str:
-    return path.relative_to(root).as_posix()
-
-
-def normalize_status(value: str) -> str:
-    return value.lower().strip().replace("-", "_").replace(" ", "_")
-
-
-def normalize_optional(value: str | None) -> str:
-    cleaned = strip_inline_code(value or "")
-    return "" if cleaned.lower() in FRONTMATTER_EMPTY_MARKERS else cleaned
-
-
-def normalize_list(items: list[Any] | None) -> list[str]:
-    values: list[str] = []
-    for item in items or []:
-        value = strip_inline_code(str(item))
-        if not value or value.lower() in FRONTMATTER_EMPTY_MARKERS:
-            continue
-        values.append(value)
-    return values
-
-
-def split_list_value(value: Any) -> list[str]:
-    if isinstance(value, list):
-        return normalize_list(value)
-    text = strip_inline_code(str(value or ""))
-    if not text or text.lower() in FRONTMATTER_EMPTY_MARKERS:
-        return []
-    if "\n" in text:
-        return normalize_list([line.strip().removeprefix("-").strip() for line in text.splitlines()])
-    return normalize_list([item.strip() for item in re.split(r",|;", text)])
-
-
-def normalize_bool(value: Any) -> bool:
-    if isinstance(value, bool):
-        return value
-    return str(value or "").strip().lower() in {"true", "yes", "required", "enabled"}
-
-
-def number_or_none(value: Any) -> float | None:
-    if value is None or value == "":
-        return None
-    if isinstance(value, (int, float)):
-        return float(value)
-    try:
-        return float(str(value))
-    except ValueError:
-        return None
-
-
-def int_or_none(value: Any) -> int | None:
-    number = number_or_none(value)
-    return int(number) if number is not None else None
-
-
-def normalize_inline_status_value(value: str) -> str:
-    if value.startswith("not needed while status is `") and not value.endswith("`"):
-        return value + "`"
-    return value
-
-
-def heading_title(text: str) -> str:
-    _, body = split_frontmatter(text)
-    for line in body.splitlines():
-        if line.startswith("# "):
-            return line[2:].strip()
-    return ""
-
-
-def parse_next_bead_reference(value: str, root: Path) -> str | None:
-    if not value:
-        return None
-
-    path_match = re.search(r"`?(tasks/beads/[^`\s)]+\.md)`?", value)
-    if path_match:
-        candidate = path_match.group(1)
-        if (root / candidate).is_file():
-            return candidate
-
-    id_match = re.search(r"\b(B\d{3})\b", value)
-    if not id_match:
-        return None
-
-    bead_id = id_match.group(1).lower()
-    matches = [
-        path for path in (root / "tasks" / "beads").glob("*.md")
-        if path.name.lower().startswith(f"{bead_id}-")
-    ]
-    if not matches:
-        return None
-    return rel_path(sorted(matches)[0], root)
-
-
-def bead_paths(root: Path) -> list[Path]:
-    return sorted(path for path in (root / "tasks" / "beads").glob("*.md") if path.name != "BEAD-SCHEMA.md")
-
-
-def parse_closeout_values(section: str) -> dict[str, str]:
-    return colon_bullets(section)
-
-
-def normalize_run_contract(raw: Any, section: str, bead_defaults: dict[str, Any]) -> dict[str, Any]:
-    section_values = colon_bullets(section)
-    data = raw if isinstance(raw, dict) else {}
-
-    def field(name: str, *aliases: str) -> Any:
-        for key in (name, *aliases):
-            if key in data:
-                return data.get(key)
-            normalized = re.sub(r"[^a-z0-9]+", "_", key.strip().lower()).strip("_")
-            if normalized in section_values:
-                return section_values.get(normalized)
-        return None
-
-    allowed_paths = split_list_value(field("allowed_paths", "allowed files", "allowed actions")) or list(
-        bead_defaults.get("files_in_play") or []
-    )
-    proof_needed = split_list_value(field("proof_needed", "proof lanes", "proof required"))
-    allowed_tool_classes = split_list_value(field("allowed_tool_classes", "allowed tool classes"))
-    approval_required_before = split_list_value(field("approval_required_before", "approval gates"))
-    stop_if = split_list_value(field("stop_if", "stop conditions")) or split_list_value(bead_defaults.get("stop_if"))
-    forbidden_actions = split_list_value(field("forbidden_actions", "forbidden commands", "forbidden"))
-
-    required_raw = field("required")
-    required = normalize_bool(required_raw) if required_raw is not None else False
-
-    has_contract = bool(data or section.strip() or required or proof_needed or allowed_tool_classes or approval_required_before)
-    return {
-        "present": has_contract,
-        "required": required,
-        "required_reasons": [],
-        "allowed_paths": allowed_paths,
-        "allowed_tool_classes": allowed_tool_classes,
-        "forbidden_actions": forbidden_actions,
-        "approval_required_before": approval_required_before,
-        "proof_needed": [item.lower() for item in proof_needed],
-        "stop_if": stop_if,
-        "rollback_or_blocked_escape": normalize_optional(
-            str(field("rollback_or_blocked_escape", "rollback", "blocked escape") or "")
-        ),
-        "expires_when": normalize_optional(str(field("expires_when", "expiration", "lease expires when") or "")),
-        "advisory_only": True,
-    }
-
-
-def read_bead(path: Path, root: Path) -> BeadRecord:
-    text = read_text(path)
-    doc = MarkdownDocument.load(path)
-    state_values = colon_bullets(doc.sections.get("State", ""))
-
-    bead_id = normalize_optional(str(doc.frontmatter.get("bead_id") or state_values.get("id") or path.stem.split("-", 1)[0]))
-    status = normalize_status(
-        normalize_optional(str(doc.frontmatter.get("status") or state_values.get("status") or "missing"))
-    )
-    execution_mode = normalize_optional(str(doc.frontmatter.get("execution_mode") or state_values.get("execution_mode") or ""))
-    bead_kind = normalize_optional(str(doc.frontmatter.get("bead_kind") or "implementation")) or "implementation"
-    primary_authority = normalize_optional(
-        str(doc.frontmatter.get("primary_authority") or first_bullet(doc.sections.get("Primary Authority", "")) or "")
-    )
-    depends_on = normalize_list(doc.frontmatter.get("depends_on")) or normalize_list(bullet_items(doc.sections.get("Depends On", "")))
-    parent_prd = normalize_optional(
-        str(doc.frontmatter.get("parent_prd") or first_bullet(doc.sections.get("Parent PRD", "")) or "")
-    )
-    requirement_ids = normalize_list(doc.frontmatter.get("requirement_ids")) or normalize_list(
-        bullet_items(doc.sections.get("Requirement IDs", ""))
-    )
-    files_in_play = normalize_list(doc.frontmatter.get("files_in_play")) or normalize_list(
-        bullet_items(doc.sections.get("Files In Play", ""))
-    )
-    checks = normalize_list(doc.frontmatter.get("checks")) or normalize_list(bullet_items(doc.sections.get("Checks", "")))
-    verification_type = normalize_list(doc.frontmatter.get("verification_type")) or normalize_list(
-        bullet_items(doc.sections.get("Verification Type", ""))
-    )
-    delegation_mode = normalize_optional(
-        str(doc.frontmatter.get("delegation_mode") or first_bullet(doc.sections.get("Delegation Mode", "")) or "")
-    )
-    test_strategy = normalize_optional(
-        str(doc.frontmatter.get("test_strategy") or first_bullet(doc.sections.get("Test Strategy", "")) or "")
-    )
-    review_context = normalize_optional(
-        str(doc.frontmatter.get("review_context") or first_bullet(doc.sections.get("Review Context", "")) or "")
-    )
-    complexity = normalize_optional(
-        str(doc.frontmatter.get("complexity") or first_bullet(doc.sections.get("Complexity", "")) or "")
-    )
-    required_planning_depth = normalize_optional(
-        str(
-            doc.frontmatter.get("required_planning_depth")
-            or first_bullet(doc.sections.get("Required Planning Depth", ""))
-            or ""
-        )
-    )
-    autonomy_level = normalize_optional(
-        str(doc.frontmatter.get("autonomy_level") or first_bullet(doc.sections.get("Autonomy Level", "")) or "")
-    )
-    run_contract = normalize_run_contract(
-        doc.frontmatter.get("run_contract"),
-        doc.sections.get("Run Contract", ""),
-        {
-            "files_in_play": files_in_play,
-            "stop_if": doc.sections.get("Stop If", ""),
-        },
-    )
-
-    return BeadRecord(
-        rel_path=rel_path(path, root),
-        title=heading_title(text),
-        bead_id=bead_id,
-        status=status,
-        execution_mode=execution_mode,
-        bead_kind=bead_kind,
-        primary_authority=primary_authority,
-        depends_on=depends_on,
-        parent_prd=parent_prd,
-        requirement_ids=requirement_ids,
-        files_in_play=files_in_play,
-        checks=checks,
-        verification_type=verification_type,
-        delegation_mode=delegation_mode,
-        test_strategy=test_strategy,
-        review_context=review_context,
-        complexity=complexity,
-        required_planning_depth=required_planning_depth,
-        autonomy_level=autonomy_level,
-        run_contract=run_contract,
-        closeout=parse_closeout_values(doc.sections.get("Closeout Evidence", "")),
-        handback=doc.sections.get("Handback", ""),
-        frontmatter=doc.frontmatter,
-        sections=doc.sections,
-    )
-
-
-def read_todo_state(root: Path) -> dict[str, Any]:
-    todo_path = root / "tasks" / "todo.md"
-    doc = MarkdownDocument.load(todo_path)
-    current_bead = normalize_optional(
-        str(doc.frontmatter.get("current_bead") or first_bullet(doc.sections.get("Current Bead", "")) or "")
-    )
-    primary_authority = normalize_optional(
-        str(doc.frontmatter.get("primary_authority") or first_bullet(doc.sections.get("Primary Authority File", "")) or "")
-    )
-    state_values = colon_bullets(doc.sections.get("Current Bead", ""))
-    return {
-        "path": "tasks/todo.md",
-        "frontmatter": doc.frontmatter,
-        "sections": doc.sections,
-        "current_bead": current_bead,
-        "current_state": normalize_status(str(doc.frontmatter.get("current_state") or state_values.get("state") or "")),
-        "build_lane": normalize_optional(str(doc.frontmatter.get("build_lane") or state_values.get("build_lane") or "")),
-        "active_feature_window": normalize_optional(
-            str(doc.frontmatter.get("active_feature_window") or state_values.get("active_feature_window") or "")
-        ),
-        "primary_authority": primary_authority,
-    }
-
-
-def goal_frame_candidate_paths(root: Path) -> list[Path]:
-    paths: list[Path] = []
-    for rel in ("PRODUCT.md", "DECISIONS.md"):
-        path = root / rel
-        if path.is_file():
-            paths.append(path)
-    paths.extend(sorted((root / "tasks" / "prds").glob("*.md")))
-    paths.extend(bead_paths(root))
-    return paths
 
 
 def normalize_goal_frame_status(value: str) -> str:
@@ -732,6 +762,11 @@ def goal_frame_tasklike_warnings(frame: dict[str, Any]) -> list[str]:
     return [f"{frame.get('path')} Goal Frame may be acting like a task list or roadmap ({', '.join(found[:4])})"]
 
 
+def goal_frame_reaffirmation_blockers(frame: dict[str, Any], warnings: list[str]) -> list[str]:
+    path = str(frame.get("path") or "")
+    return [warning for warning in warnings if warning.startswith(f"{path} Goal Frame ")]
+
+
 def goal_frame_summary(root: Path, current_bead: BeadRecord | None) -> dict[str, Any]:
     frames = [frame for path in goal_frame_candidate_paths(root) if (frame := parse_goal_frame(path, root))]
     warnings: list[str] = []
@@ -752,8 +787,16 @@ def goal_frame_summary(root: Path, current_bead: BeadRecord | None) -> dict[str,
                 warnings.append(f"{frame.get('path')} Goal Frame is missing required fields: {', '.join(missing)}")
         if status == "active" and not frame.get("last_reaffirmed"):
             warnings.append(f"{frame.get('path')} Goal Frame is active but has no last reaffirmed date")
+        if status == "active" and frame.get("last_reaffirmed") and not re.fullmatch(
+            r"\d{4}-\d{2}-\d{2}", str(frame.get("last_reaffirmed"))
+        ):
+            warnings.append(f"{frame.get('path')} Goal Frame has malformed last reaffirmed date")
         if status == "active" and not frame.get("reaffirmation_trigger"):
             warnings.append(f"{frame.get('path')} Goal Frame is active but has no reaffirmation trigger")
+        if status in {"active", "reaffirm_needed"} and frame.get("owner_file") != frame.get("path"):
+            warnings.append(
+                f"{frame.get('path')} Goal Frame owner file `{frame.get('owner_file')}` does not match its location"
+            )
         if status == "reaffirm_needed":
             warnings.append(f"{frame.get('path')} Goal Frame requires user reaffirmation before guiding workflow")
         if current_bead and status == "active" and frame.get("path") == current_bead.rel_path and current_bead.status in {
@@ -766,6 +809,9 @@ def goal_frame_summary(root: Path, current_bead: BeadRecord | None) -> dict[str,
                 f"{frame.get('path')} Goal Frame should be reaffirmed because the active bead is `{current_bead.status}`"
             )
         warnings.extend(goal_frame_tasklike_warnings(frame))
+        blockers = goal_frame_reaffirmation_blockers(frame, warnings)
+        frame["requires_reaffirmation"] = bool(status == "reaffirm_needed" or (status == "active" and blockers))
+        frame["fit_blockers"] = blockers
 
     current: dict[str, Any] | None = None
     active_frames = [frame for frame in frames if frame.get("status") == "active"]
@@ -783,7 +829,12 @@ def goal_frame_summary(root: Path, current_bead: BeadRecord | None) -> dict[str,
     if current and current.get("status") == "active" and any(
         warning.startswith(str(current.get("path"))) for warning in warnings
     ):
-        current = {**current, "status": "reaffirm_needed"}
+        current = {
+            **current,
+            "status": "reaffirm_needed",
+            "requires_reaffirmation": True,
+            "fit_blockers": goal_frame_reaffirmation_blockers(current, warnings),
+        }
 
     return {
         "status": "warning" if warnings else "pass",
@@ -797,56 +848,6 @@ def goal_frame_summary(root: Path, current_bead: BeadRecord | None) -> dict[str,
             "generated_report_warning": "Goal Frame summaries are generated evidence only; they must not choose tasks, approve PRDs, activate beads, or override active memory.",
         },
     }
-
-
-def load_jsonl(path: Path) -> list[dict[str, Any]]:
-    if not path.is_file():
-        return []
-    rows: list[dict[str, Any]] = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        try:
-            rows.append(json.loads(line))
-        except json.JSONDecodeError:
-            continue
-    return rows
-
-
-def run_git(args: list[str], root: Path) -> str:
-    result = subprocess.run(
-        ["git", *args],
-        cwd=root,
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    return result.stdout.strip()
-
-
-def parse_check_command(raw: str) -> dict[str, str]:
-    cwd = "."
-    cwd_match = re.search(r"--cwd\s+([^\s]+)", raw)
-    if cwd_match:
-        cwd = cwd_match.group(1)
-
-    command = raw
-    if " -- " in raw:
-        command = raw.split(" -- ", 1)[1]
-    return {"command": command.strip(), "cwd": cwd, "source": raw.strip()}
-
-
-def latest_by_command(rows: list[dict[str, Any]], bead: str | None) -> dict[tuple[str, str], dict[str, Any]]:
-    latest: dict[tuple[str, str], dict[str, Any]] = {}
-    for row in rows:
-        if bead and row.get("bead") != bead:
-            continue
-        command = str(row.get("command") or "")
-        cwd = str(row.get("cwd") or ".")
-        if command:
-            latest[(command, cwd)] = row
-            latest[(command, ".")] = row
-    return latest
 
 
 def check_rows_for_bead(bead: BeadRecord, latest: dict[tuple[str, str], dict[str, Any]]) -> list[dict[str, Any]]:
@@ -1009,6 +1010,90 @@ def evidence_quality(root: Path, bead: BeadRecord | None, check_results: list[di
     return {"status": "warning" if warnings else "pass", "warnings": warnings, "details": details}
 
 
+ACCESSIBILITY_ADVISORY_FIELDS = {
+    "invocation_decision": "Invocation decision",
+    "target": "Target",
+    "automated_check_evidence": "Automated check evidence",
+    "manual_review_notes": "Manual review notes",
+    "unresolved_findings": "Unresolved findings",
+    "acceptance_risk": "Acceptance risk",
+}
+
+
+def accessibility_field_present(value: str | None) -> bool:
+    normalized = normalize_optional(value or "").lower()
+    if normalized.startswith("not applicable because") or normalized.startswith("unavailable because"):
+        return True
+    return not is_missing_or_none(normalized) and normalized not in {"tbd", "todo", "pending", "unknown"}
+
+
+def accessibility_advisory_gate_quality(bead: BeadRecord | None) -> dict[str, Any]:
+    if bead is None:
+        return {
+            "status": "warning",
+            "warnings": ["current bead is missing"],
+            "details": {
+                "advisory_only": True,
+                "invoked": False,
+                "legal_compliance_claim": False,
+            },
+        }
+
+    closeout_text = bead.sections.get("Closeout Evidence", "")
+    release_text = "\n".join(
+        [
+            closeout_text,
+            bead.closeout.get("release_readiness_note", ""),
+            bead.closeout.get("accessibility_advisory", ""),
+            bead.handback,
+        ]
+    )
+    lower_text = release_text.lower()
+    invoked = any(
+        term in lower_text
+        for term in (
+            "accessibility advisory",
+            "accessibility advisor",
+            "invocation decision:",
+        )
+    )
+    if not invoked:
+        return {
+            "status": "not_invoked",
+            "warnings": [],
+            "details": {
+                "current_bead": bead.rel_path,
+                "advisory_only": True,
+                "invoked": False,
+                "reason": "No Accessibility Advisor invocation or accessibility advisory evidence block was found.",
+                "ui_default_gate": False,
+                "legal_compliance_claim": False,
+            },
+        }
+
+    values = colon_bullets(closeout_text)
+    missing = [
+        label
+        for key, label in ACCESSIBILITY_ADVISORY_FIELDS.items()
+        if not accessibility_field_present(values.get(key))
+    ]
+    warnings = [f"accessibility advisory is missing fields: {missing}"] if missing else []
+    return {
+        "status": "warning" if warnings else "pass",
+        "warnings": warnings,
+        "details": {
+            "current_bead": bead.rel_path,
+            "advisory_only": True,
+            "invoked": True,
+            "required_fields": ACCESSIBILITY_ADVISORY_FIELDS,
+            "missing_fields": missing,
+            "fields": {key: values.get(key, "") for key in ACCESSIBILITY_ADVISORY_FIELDS},
+            "ui_default_gate": False,
+            "legal_compliance_claim": False,
+        },
+    }
+
+
 def run_contract_required_reasons(bead: BeadRecord) -> list[str]:
     combined_text = " ".join(
         [
@@ -1024,7 +1109,7 @@ def run_contract_required_reasons(bead: BeadRecord) -> list[str]:
         ]
     ).lower()
     reasons: list[str] = []
-    if bead.autonomy_level == "bounded-afk" or bead.delegation_mode == "afk_candidate":
+    if bead.autonomy_level == "bounded-afk":
         reasons.append("bounded_afk")
     if any(term in combined_text for term in SENSITIVE_SURFACE_TERMS):
         reasons.append("sensitive_surface")
@@ -1089,6 +1174,14 @@ def run_contract_quality(bead: BeadRecord | None, check_results: list[dict[str, 
         missing_proof = [lane for lane in proof_needed if lane in RUN_CONTRACT_PROOF_LANES and lane not in known_tiers]
         if missing_proof:
             warnings.append(f"run contract proof needed is not reflected in verification type, checks, or closeout: {missing_proof[:6]}")
+        if "bounded_afk" in reasons:
+            if "manual" not in proof_needed and "manual" not in known_tiers:
+                warnings.append("bounded-afk run contract should name reviewable proof or manual re-entry evidence")
+            if not contract.get("stop_if"):
+                warnings.append("bounded-afk run contract should name stop conditions before delegation")
+            approval_text = " ".join(approval_required).lower()
+            if not any(term in approval_text for term in ("widen", "scope", "external", "destructive", "secret", "merge", "deploy", "approval")):
+                warnings.append("bounded-afk run contract should name what requires human approval before continuing")
         rollback = str(contract.get("rollback_or_blocked_escape") or bead.closeout.get("blocked_escape") or "").lower()
         if any(reason in reasons for reason in ("sensitive_surface", "external_mutation", "destructive")) and not any(
             term in rollback for term in ("rollback", "escape", "unblocker", "not applicable")
@@ -1120,9 +1213,9 @@ def run_contract_quality(bead: BeadRecord | None, check_results: list[dict[str, 
             "contract": contract,
             "plain_english_summary": summary,
             "user_decision": user_decision,
-            "why_this_matters": "Risk-triggered run contracts make allowed actions and proof needed explicit before high-risk work proceeds.",
-            "stop_if": "Stop if allowed actions, proof needed, approval gates, or rollback/escape path are unclear.",
-            "approval_prompt": "Ask the user to approve the exact risky action only after allowed actions, proof needed, and recovery path are named.",
+            "why_this_matters": "Risk-triggered run contracts make allowed actions, proof needed, re-entry evidence, and approval gates explicit before high-risk or bounded-AFK work proceeds.",
+            "stop_if": "Stop if allowed actions, proof needed, re-entry evidence, approval gates, or rollback/escape path are unclear.",
+            "approval_prompt": "Ask the user to approve the exact risky action only after allowed actions, proof needed, re-entry evidence, and recovery path are named.",
             "advisory_only": True,
         },
     }
@@ -1175,6 +1268,13 @@ def decomposition_quality(bead: BeadRecord | None) -> dict[str, Any]:
             warnings.append("afk_candidate bead should list checks")
         if not stop_if.strip():
             warnings.append("afk_candidate bead should list stop conditions")
+        if not bead.test_strategy:
+            warnings.append("afk_candidate bead should declare test_strategy")
+        if not bead.review_context:
+            warnings.append("afk_candidate bead should declare review_context for re-entry review")
+        approval_text = " ".join([stop_if, handback, bead.sections.get("Run Contract", "")]).lower()
+        if not any(term in approval_text for term in ("approval", "review", "human", "manual", "stop")):
+            warnings.append("afk_candidate bead should preserve a human review or approval gate")
     if supporting_authority_hints:
         warnings.append(f"multiple apparent authority surfaces may be involved: {supporting_authority_hints[:6]}")
     if kind in IMPLEMENTATION_BEAD_KINDS and (not bead.parent_prd or bead.parent_prd == "none" or not bead.requirement_ids):
@@ -1613,6 +1713,26 @@ def pattern_matches(text: str) -> dict[str, list[str]]:
     return matches
 
 
+def actionable_pattern_matches(matches: dict[str, list[str]]) -> dict[str, list[str]]:
+    actionable: dict[str, list[str]] = {}
+    for group, terms in matches.items():
+        weak_terms = PATTERN_WEAK_TERMS.get(group, set())
+        strong_terms = [term for term in terms if term not in weak_terms]
+        if strong_terms:
+            actionable[group] = strong_terms
+    return actionable
+
+
+def weak_pattern_matches(matches: dict[str, list[str]]) -> dict[str, list[str]]:
+    weak: dict[str, list[str]] = {}
+    for group, terms in matches.items():
+        weak_terms = PATTERN_WEAK_TERMS.get(group, set())
+        found = [term for term in terms if term in weak_terms]
+        if found and group not in actionable_pattern_matches(matches):
+            weak[group] = found
+    return weak
+
+
 def recommended_pattern_shape(matches: dict[str, list[str]], current_bead: BeadRecord | None) -> tuple[str, str, list[str]]:
     owner_hints: list[str] = []
     if "auth_access" in matches:
@@ -1693,19 +1813,21 @@ def system_design_pattern_guidance(
     combined_text = "\n".join([active_text, bead_text])
     lowered = combined_text.lower()
     matches = pattern_matches(combined_text)
-    likely_shape, recommendation, owner_hints = recommended_pattern_shape(matches, current_bead)
+    actionable_matches = actionable_pattern_matches(matches)
+    weak_matches = weak_pattern_matches(matches)
+    likely_shape, recommendation, owner_hints = recommended_pattern_shape(actionable_matches, current_bead)
 
     if current_bead:
         authority = current_bead.primary_authority
         code_files = [item for item in current_bead.files_in_play if Path(item).suffix in CODE_EXTENSIONS]
         broad_architecture_terms = any(term in lowered for term in ("architecture", "system design", "state machine", "adapter", "facade", "strategy", "provider"))
-        if ("external_service" in matches or "auth_access" in matches) and not any(owner in authority for owner in ("API.md", "ARCHITECTURE.md", "SECURITY.md", "PROJECT-CONTEXT.md", "tasks/prds/")):
+        if ("external_service" in actionable_matches or "auth_access" in actionable_matches) and not any(owner in authority for owner in ("API.md", "ARCHITECTURE.md", "SECURITY.md", "PROJECT-CONTEXT.md", "tasks/prds/")):
             warnings.append(f"{current_bead.rel_path} mentions integration or access-boundary work without an obvious owner file for the boundary")
-        if "state_flow" in matches and not any(owner in authority for owner in ("ARCHITECTURE.md", "USER-FLOWS.md", "tasks/prds/")):
+        if "state_flow" in actionable_matches and not any(owner in authority for owner in ("ARCHITECTURE.md", "USER-FLOWS.md", "tasks/prds/")):
             warnings.append(f"{current_bead.rel_path} mentions statuses, steps, or approvals without a state-flow owner")
-        if "strategy" in matches and not any(owner in authority for owner in ("ARCHITECTURE.md", "PROJECT-CONTEXT.md", "tasks/prds/")):
+        if "strategy" in actionable_matches and not any(owner in authority for owner in ("ARCHITECTURE.md", "PROJECT-CONTEXT.md", "tasks/prds/")):
             warnings.append(f"{current_bead.rel_path} mentions modes, providers, or rules without a strategy/configuration owner")
-        if "audit_trail" in matches and not any(owner in authority for owner in ("DATA-MODELS.md", "SECURITY.md", "ARCHITECTURE.md", "tasks/prds/")):
+        if "audit_trail" in actionable_matches and not any(owner in authority for owner in ("DATA-MODELS.md", "SECURITY.md", "ARCHITECTURE.md", "tasks/prds/")):
             warnings.append(f"{current_bead.rel_path} mentions audit/history needs without a data or security owner")
         if broad_architecture_terms and current_bead.bead_kind.lower().strip() in IMPLEMENTATION_BEAD_KINDS and not any(owner in authority for owner in ("ARCHITECTURE.md", "PROJECT-CONTEXT.md", "tasks/prds/")):
             warnings.append(f"{current_bead.rel_path} may be doing architecture-shaping work inside an implementation bead")
@@ -1728,6 +1850,16 @@ def system_design_pattern_guidance(
         "simpler_alternative": "Build directly inside the existing project convention when the work is one-off, low-risk, and has no repeated variation.",
         "owner_file_hints": owner_hints,
         "detected_terms": matches,
+        "actionable_detected_terms": actionable_matches,
+        "weak_detected_terms": weak_matches,
+        "confidence_note": "Weak terms such as ai, auth, step, policy, and rule are review prompts only unless paired with a concrete provider, workflow state, access boundary, or interchangeable rule.",
+        "beginner_review_questions": [
+            "Can this stay a direct change using existing conventions?",
+            "What risk would a named pattern actually reduce?",
+            "Which owner file records the boundary if the choice affects more than this bead?",
+            "What evidence will show the shape worked without turning generated guidance into authority?",
+        ],
+        "beginner_situation_defaults": PATTERN_BEGINNER_DEFAULTS,
         "warning_count": len(warnings),
         "next_human_review_prompt": "Ask: Is this simple enough to build directly, or does it need an adapter, state flow, strategy boundary, access boundary, or audit trail?",
         "generated_report_warning": "Generated pattern guidance is evidence only; it must not choose tasks, approve transitions, or replace PRDs, beads, architecture docs, or decisions.",
@@ -1855,6 +1987,233 @@ def long_horizon_planning(
     return {"status": "warning" if warnings else "pass", "warnings": warnings, "details": details}
 
 
+def node(node_id: str, node_type: str, label: str, **attrs: Any) -> dict[str, Any]:
+    return {"id": node_id, "type": node_type, "label": label, **attrs}
+
+
+def edge(source: str, target: str, relation: str, **attrs: Any) -> dict[str, Any]:
+    return {"source": source, "target": target, "relation": relation, **attrs}
+
+
+def graph_file_node_id(path: str) -> str:
+    return f"file:{path}"
+
+
+def graph_prd_node_id(path: str) -> str:
+    return f"prd:{path}"
+
+
+def graph_bead_node_id(path: str) -> str:
+    return f"bead:{path}"
+
+
+def work_graph_summary_warnings(
+    root: Path,
+    current_bead: BeadRecord | None,
+    beads: list[BeadRecord],
+    bead_map: dict[str, BeadRecord],
+    promotion_state: dict[str, Any],
+) -> list[str]:
+    warnings: list[str] = []
+    lookup = dependency_lookup(beads)
+
+    for bead in beads:
+        for dependency in bead.depends_on:
+            dependency_bead = lookup.get(dependency)
+            if dependency_bead is None:
+                warnings.append(f"{bead.rel_path} depends on missing {dependency}")
+                continue
+            if dependency_bead.status != "done":
+                warnings.append(f"{bead.rel_path} depends on non-done {dependency_bead.rel_path} ({dependency_bead.status})")
+
+        if bead.status == "ready":
+            missing = []
+            if not bead.primary_authority:
+                missing.append("primary authority")
+            if not bead.files_in_play:
+                missing.append("files in play")
+            if not bead.checks:
+                missing.append("checks")
+            if not bead.verification_type:
+                missing.append("verification type")
+            if missing:
+                warnings.append(f"{bead.rel_path} is ready but missing {', '.join(missing)}")
+
+        if not closeout_follow_up_destination(root, bead):
+            warnings.append(f"{bead.rel_path} has a follow-up candidate without a destination")
+
+    if current_bead:
+        file_count = len(current_bead.files_in_play)
+        top_level_dirs = {
+            item.split("/", 1)[0]
+            for item in current_bead.files_in_play
+            if "/" in item and not item.startswith("logs/")
+        }
+        if file_count > 20:
+            warnings.append(f"active bead files_in_play is broad ({file_count} entries)")
+        if len(top_level_dirs) >= 5:
+            warnings.append(f"active bead files_in_play spans many top-level areas: {sorted(top_level_dirs)[:8]}")
+        if current_bead.primary_authority and current_bead.primary_authority in current_bead.files_in_play and file_count > 10:
+            warnings.append("active bead edits include the primary authority plus many files in play")
+
+        promotion_blockers = promotion_state.get("blockers") or []
+        close_state = promotion_state.get("close_readiness") or {}
+        if close_state.get("eligible") and any("next bead" in str(blocker).lower() for blocker in promotion_blockers):
+            warnings.append("active bead appears near closeout but transition destination is ambiguous")
+        if current_bead.status in {"review", "done"} and promotion_blockers:
+            warnings.append("active bead is in review or done state but promotion still has blockers")
+
+    return warnings
+
+
+def compile_work_graph(
+    root: Path,
+    todo: dict[str, Any],
+    current_bead: BeadRecord | None,
+    beads: list[BeadRecord],
+    bead_map: dict[str, BeadRecord],
+    check_results: list[dict[str, Any]],
+    transition_rows: list[dict[str, Any]],
+    readiness_by_bead: dict[str, Any],
+    promotion_state: dict[str, Any],
+) -> dict[str, Any]:
+    nodes_by_id: dict[str, dict[str, Any]] = {}
+    edges: list[dict[str, Any]] = []
+
+    def add_node(item: dict[str, Any]) -> None:
+        nodes_by_id[item["id"]] = {**nodes_by_id.get(item["id"], {}), **item}
+
+    prds = prd_records(root)
+    for prd in prds:
+        add_node(
+            node(
+                graph_prd_node_id(prd["path"]),
+                "prd",
+                prd.get("title") or prd["path"],
+                path=prd["path"],
+                status=prd.get("status", "unknown"),
+                requirement_count=len(prd.get("requirements") or []),
+            )
+        )
+
+    generated_reports = [
+        "OS-HEALTH.md",
+        "PRECODE-HELP.md",
+        "PROGRESS.md",
+        "logs/work-graph.json",
+        "logs/work-graph.md",
+        "logs/readiness.json",
+        "logs/next-step.json",
+        "logs/long-horizon-map.json",
+    ]
+    for report in generated_reports:
+        add_node(node(graph_file_node_id(report), "generated_report", report, path=report, authority="evidence_only"))
+
+    latest_by_bead = {bead.rel_path: latest_by_command(check_results, bead.rel_path) for bead in beads}
+    lookup = dependency_lookup(beads)
+
+    for bead in beads:
+        bead_id = graph_bead_node_id(bead.rel_path)
+        add_node(
+            node(
+                bead_id,
+                "bead",
+                bead.title or bead.rel_path,
+                path=bead.rel_path,
+                bead_id=bead.bead_id,
+                status=bead.status,
+                kind=bead.bead_kind,
+                current=bool(current_bead and current_bead.rel_path == bead.rel_path),
+            )
+        )
+
+        if bead.primary_authority:
+            authority_id = graph_file_node_id(bead.primary_authority)
+            add_node(node(authority_id, "owner_file", bead.primary_authority, path=bead.primary_authority))
+            edges.append(edge(bead_id, authority_id, "primary_authority"))
+
+        for path in bead.files_in_play:
+            file_id = graph_file_node_id(path)
+            add_node(node(file_id, "file", path, path=path))
+            edges.append(edge(bead_id, file_id, "files_in_play"))
+
+        for dependency in bead.depends_on:
+            dependency_bead = lookup.get(dependency)
+            target = graph_bead_node_id(dependency_bead.rel_path) if dependency_bead else f"missing_dependency:{dependency}"
+            if not dependency_bead:
+                add_node(node(target, "missing_dependency", dependency, path=dependency, status="missing"))
+            edges.append(edge(bead_id, target, "depends_on", raw=dependency))
+
+        if bead.parent_prd:
+            prd_id = graph_prd_node_id(bead.parent_prd)
+            add_node(node(prd_id, "prd", bead.parent_prd, path=bead.parent_prd, status="unknown"))
+            edges.append(edge(bead_id, prd_id, "parent_prd"))
+
+        for requirement_id in bead.requirement_ids:
+            req_node = f"requirement:{bead.parent_prd or 'missing'}:{requirement_id}"
+            add_node(node(req_node, "requirement", requirement_id, requirement_id=requirement_id, parent_prd=bead.parent_prd))
+            edges.append(edge(bead_id, req_node, "requirement_ids"))
+
+        latest = latest_by_bead[bead.rel_path]
+        for raw_check in bead.checks:
+            parsed = parse_check_command(raw_check)
+            check_id = f"check:{bead.rel_path}:{parsed['command']}:{parsed['cwd']}"
+            result = latest.get((parsed["command"], parsed["cwd"])) or latest.get((parsed["command"], "."))
+            add_node(
+                node(
+                    check_id,
+                    "check",
+                    parsed["command"],
+                    command=parsed["command"],
+                    cwd=parsed["cwd"],
+                    status=result.get("status") if result else "missing",
+                    timestamp=result.get("timestamp") if result else None,
+                    output=result.get("output") if result else None,
+                )
+            )
+            edges.append(edge(bead_id, check_id, "check_evidence"))
+
+        close_state = readiness_by_bead.get(bead.rel_path, {}).get("close") or {}
+        for blocker in close_state.get("blockers") or []:
+            blocker_id = f"blocker:{bead.rel_path}:{len(nodes_by_id)}"
+            add_node(node(blocker_id, "blocker", str(blocker), status="open"))
+            edges.append(edge(bead_id, blocker_id, "closeout_blocker"))
+
+        follow_up = str(readiness_by_bead.get(bead.rel_path, {}).get("follow_up_suggestion") or "none")
+        if follow_up and follow_up.lower() != "none":
+            follow_id = f"follow_up:{bead.rel_path}"
+            add_node(node(follow_id, "follow_up", follow_up, status="candidate"))
+            edges.append(edge(bead_id, follow_id, "closeout_follow_up"))
+
+        next_rel = find_next_bead(bead, root)
+        if next_rel:
+            edges.append(edge(bead_id, graph_bead_node_id(next_rel), "transition_proposal"))
+
+    for row in transition_rows[-20:]:
+        bead = str(row.get("from") or row.get("bead") or "")
+        next_bead = str(row.get("to") or row.get("next_bead") or "")
+        if bead and next_bead:
+            edges.append(edge(graph_bead_node_id(bead), graph_bead_node_id(next_bead), "transition_log", timestamp=row.get("timestamp")))
+
+    warnings = work_graph_summary_warnings(root, current_bead, beads, bead_map, promotion_state)
+    node_counts = Counter(item["type"] for item in nodes_by_id.values())
+    edge_counts = Counter(item["relation"] for item in edges)
+
+    return {
+        "status": "warning" if warnings else "pass",
+        "warnings": warnings,
+        "details": {
+            "current_bead": current_bead.rel_path if current_bead else todo.get("current_bead"),
+            "nodes": sorted(nodes_by_id.values(), key=lambda item: (item["type"], item["id"])),
+            "edges": sorted(edges, key=lambda item: (item["relation"], item["source"], item["target"])),
+            "node_counts": dict(sorted(node_counts.items())),
+            "edge_counts": dict(sorted(edge_counts.items())),
+            "advisory_only": True,
+            "generated_report_warning": "Work Graph reports are generated evidence only; they must not choose tasks, approve transitions, replace beads, or override owner files.",
+        },
+    }
+
+
 def latest_event_time(events: list[dict[str, Any]], action: str, bead: str | None = None) -> datetime | None:
     latest = None
     for event in events:
@@ -1881,6 +2240,445 @@ def latest_check_time_for_bead(check_results: list[dict[str, Any]], bead: BeadRe
     return latest
 
 
+def completion_session_freshness(
+    bead_status: str,
+    latest_check: datetime | None,
+    latest_close: datetime | None,
+) -> str:
+    if latest_check is None:
+        return "no-recorded-checks"
+    if latest_close is not None and latest_close >= latest_check:
+        return "current"
+    if bead_status == "in_progress":
+        return "open"
+    return "stale"
+
+
+def reference_followthrough_changed_path(path: str) -> bool:
+    if not path:
+        return False
+    if path in ACTIVE_MEMORY:
+        return True
+    if path in {"README.md", "llms.txt", "SECURITY.md", "CONTRIBUTING.md", "GOVERNANCE.md", "TRADEMARK.md", "CANDIDATE-QUEUE.md"}:
+        return True
+    return path.startswith(
+        (
+            "docs/",
+            "tasks/reference/",
+            "tasks/prds/",
+            "tasks/beads/",
+            "tasks/templates/",
+            "adapters/",
+            ".agents/",
+            ".github/",
+            "scripts/",
+        )
+    )
+
+
+def generated_only_path(path: str) -> bool:
+    return (
+        path in GENERATED_REPORTS
+        or path in {"logs/file-inventory.json", "logs/authority-map.json"}
+        or path.startswith(GENERATED_HTML_PREFIXES)
+        or path.startswith("logs/")
+    )
+
+
+def reference_surface_family(path: str) -> str:
+    if path in ACTIVE_MEMORY:
+        return "active-memory"
+    if path.startswith("tasks/reference/"):
+        return "protocol"
+    if path == "docs/PRECODE-PACKAGE-FILE-INVENTORY.md":
+        return "package-inventory"
+    if path.startswith("docs/") or path in {"README.md", "llms.txt", "CANDIDATE-QUEUE.md"}:
+        return "public-docs"
+    if path.startswith("tasks/prds/"):
+        return "prd"
+    if path.startswith("tasks/beads/"):
+        return "bead"
+    if path.startswith("tasks/templates/"):
+        return "template"
+    if path.startswith("adapters/") or path in SHIM_DOCS:
+        return "adapter-or-shim"
+    if path.startswith(".agents/"):
+        return "host-agent-skill"
+    if path.startswith("scripts/"):
+        return "script"
+    if path.startswith(GENERATED_HTML_PREFIXES):
+        return "generated-html"
+    return "public-package"
+
+
+def reference_followthrough_quality(bead: BeadRecord, changed: list[str]) -> dict[str, Any]:
+    changed_names = [changed_path_name(item) for item in changed]
+    changed_names = [path for path in changed_names if path]
+    source_changes = [path for path in changed_names if not generated_only_path(path)]
+    public_source_changes = [path for path in source_changes if reference_followthrough_changed_path(path)]
+    generated_html_changes = [path for path in changed_names if path.startswith(GENERATED_HTML_PREFIXES)]
+    families = sorted({reference_surface_family(path) for path in public_source_changes + generated_html_changes})
+    closeout_text = "\n".join([bead.sections.get("Closeout Evidence", ""), *bead.closeout.values(), bead.handback])
+    bead_text = "\n".join(
+        [
+            bead.rel_path,
+            bead.title,
+            bead.bead_kind,
+            bead.primary_authority,
+            bead.parent_prd,
+            " ".join(bead.requirement_ids),
+            " ".join(bead.files_in_play),
+            " ".join(bead.sections.values()),
+            " ".join(bead.closeout.values()),
+            bead.handback,
+        ]
+    ).lower()
+    reference_terms_present = any(term in bead_text for term in REFERENCE_FOLLOWTHROUGH_TERMS)
+    roadmap_signal = any(term in bead_text for term in ("roadmap", "candidate", "maintainer-roadmap", "maintainer roadmap"))
+    note_value = normalize_optional(
+        bead.closeout.get("reference_follow_through")
+        or bead.closeout.get("reference_followthrough")
+        or bead.closeout.get("reference followthrough")
+        or bead.closeout.get("reference follow-through")
+        or ""
+    )
+    note_lower = note_value.lower().replace("-", " ")
+    note_resolves = any(term in note_lower for term in REFERENCE_FOLLOWTHROUGH_RESOLVED_TERMS)
+    expected: list[str] = []
+    warnings: list[str] = []
+
+    if public_source_changes:
+        expected.append("Review affected public reference documents, protocols, package inventory, and navigation indexes.")
+        expected.append("Review `_maintainer/CHANGELOG.md` for the public package source change.")
+    if generated_html_changes or any(path.startswith("docs/") or path in {"README.md", "llms.txt", "CANDIDATE-QUEUE.md"} for path in public_source_changes):
+        expected.append("Run `python3 scripts/docs-html.py --check` after Markdown docs are current.")
+    if any(path.startswith("tasks/prds/") for path in public_source_changes):
+        expected.append("Run `python3 scripts/prd-html.py --check` after PRD Markdown is current.")
+    if roadmap_signal:
+        expected.append("Review `_maintainer/PRECODE-ROADMAP.md`, `_maintainer/PRECODE-ROADMAP-JOURNAL.md`, and roadmap HTML freshness.")
+    if reference_terms_present and not public_source_changes and not generated_html_changes:
+        expected.append("Review whether workflow, authority, validation, release, setup, command, or boundary claims need owner-file follow-through.")
+
+    status = "clear"
+    if expected:
+        status = "needs_review"
+        if note_resolves:
+            if "deferred" in note_lower:
+                status = "deferred"
+            elif "not applicable" in note_lower or "not_applicable" in note_lower:
+                status = "not_applicable"
+            else:
+                status = "resolved"
+        else:
+            warnings.append("reference follow-through needs review; record `Reference follow-through: resolved`, `deferred`, or `not applicable` in Closeout Evidence")
+
+    return {
+        "status": status,
+        "warnings": warnings,
+        "details": {
+            "current_bead": bead.rel_path,
+            "impacted_surface_families": families,
+            "public_source_changes": public_source_changes,
+            "generated_html_changes": generated_html_changes,
+            "expected_followthrough": expected,
+            "closeout_note": note_value or "not recorded",
+            "roadmap_history_expected": roadmap_signal,
+            "maintainer_changelog_review_expected": bool(public_source_changes),
+            "advisory_only": True,
+            "generated_report_warning": "Reference follow-through warnings are advisory evidence only; they do not accept work, approve transitions, update maintainer history, or make generated output authoritative.",
+        },
+    }
+
+
+def release_field_present(value: str | None) -> bool:
+    normalized = normalize_optional(value or "").lower()
+    if normalized.startswith("not applicable because") or normalized.startswith("unavailable because"):
+        return True
+    return not is_missing_or_none(normalized) and normalized not in {"tbd", "todo", "pending", "unknown"}
+
+
+def normalized_release_decision(value: str | None) -> str:
+    normalized = normalize_optional(value or "").lower().strip("` ")
+    normalized = normalized.replace("_", " ").replace("-", " ")
+    return " ".join(normalized.split())
+
+
+def release_evidence_quality(bead: BeadRecord | None, check_results: list[dict[str, Any]]) -> dict[str, Any]:
+    if bead is None:
+        return {
+            "status": "warning",
+            "warnings": ["current bead is missing"],
+            "details": {"advisory_only": True, "invoked": False},
+        }
+
+    closeout_text = bead.sections.get("Closeout Evidence", "")
+    combined_text = "\n".join(
+        [
+            closeout_text,
+            bead.closeout.get("release_readiness_note", ""),
+            bead.closeout.get("manual_verification", ""),
+            bead.handback,
+        ]
+    )
+    lower_text = combined_text.lower()
+    release_relevant = any(
+        term in lower_text
+        for term in (
+            "release-readiness",
+            "release readiness",
+            "release candidate evidence profile",
+            "verification and release evidence",
+            "release target",
+            "ready for human release decision",
+            "smoke path",
+            "docs or support freshness",
+            "docs/support freshness",
+        )
+    ) or "RELEASE-READINESS-PROTOCOL.md" in bead.primary_authority
+
+    if not release_relevant:
+        return {
+            "status": "not_invoked",
+            "warnings": [],
+            "details": {
+                "current_bead": bead.rel_path,
+                "advisory_only": True,
+                "invoked": False,
+                "reason": "No release-readiness note, release-candidate profile, or verification-and-release evidence signal was found.",
+            },
+        }
+
+    warnings: list[str] = []
+    values = colon_bullets(combined_text)
+    active_rows = [row for row in check_results if row.get("bead") == bead.rel_path]
+    passing_rows = [row for row in active_rows if str(row.get("status") or "").lower() == "pass"]
+    passing_commands = [str(row.get("command") or "") for row in passing_rows]
+    known_tiers = sorted((set(bead.verification_type) & VERIFICATION_TIERS) | check_tiers(passing_commands))
+
+    has_release_evidence_block = "verification and release evidence" in lower_text
+    missing_release_fields: list[str] = []
+    if has_release_evidence_block:
+        missing_release_fields = [
+            label for key, label in RELEASE_EVIDENCE_FIELDS.items() if not release_field_present(values.get(key))
+        ]
+        if missing_release_fields:
+            warnings.append(f"verification and release evidence is missing fields: {missing_release_fields}")
+
+    has_profile = "release candidate evidence profile" in lower_text
+    missing_profile_fields: list[str] = []
+    if has_profile:
+        missing_profile_fields = [
+            label for key, label in RELEASE_PROFILE_FIELDS.items() if not release_field_present(values.get(key))
+        ]
+        if missing_profile_fields:
+            warnings.append(f"release candidate evidence profile is missing fields: {missing_profile_fields}")
+
+    release_readiness_present = "release-readiness" in lower_text or "release readiness" in lower_text
+    release_readiness_missing: list[str] = []
+    if release_readiness_present:
+        release_readiness_checks = {
+            "smoke path and result": ("smoke path", "smoke test", "smoke evidence"),
+            "docs or support freshness": ("docs freshness", "support freshness", "docs or support freshness", "docs/support freshness"),
+            "rollback path or blocked escape": ("rollback", "blocked escape"),
+            "approvals still required": ("approval still required", "approvals still required", "explicit approval"),
+            "decision state": ("decision state", "candidate", "needs evidence", "blocked", "ready for human release decision"),
+        }
+        for label, terms in release_readiness_checks.items():
+            if not any(term in lower_text for term in terms):
+                release_readiness_missing.append(label)
+        if release_readiness_missing:
+            warnings.append(f"release-readiness evidence is missing fields: {release_readiness_missing}")
+
+    review_input_terms = ("screenshot", "browser note", "github status", "generated report", "dashboard observation")
+    review_input_claimed = sorted(term for term in review_input_terms if term in lower_text)
+    if review_input_claimed and not passing_rows and not manual_verification_structured(bead.closeout.get("manual_verification", "")):
+        warnings.append(
+            f"release evidence cites review input without recorded checks or structured manual verification: {review_input_claimed}"
+        )
+
+    proof_trace_present = all(term in lower_text for term in ("evidence lane", "recorded source")) and any(
+        term in lower_text for term in ("requirement or behavior proven", "requirement proven", "behavior proven")
+    )
+    if bead.requirement_ids and release_relevant and not proof_trace_present:
+        warnings.append("release evidence does not trace requirement or behavior to evidence lane and recorded source")
+
+    decision_value = normalized_release_decision(values.get("decision_state"))
+    if decision_value and decision_value not in RELEASE_DECISION_STATES:
+        warnings.append(f"release evidence decision state is unknown: {values.get('decision_state')}")
+
+    return {
+        "status": "warning" if warnings else "pass",
+        "warnings": warnings,
+        "details": {
+            "current_bead": bead.rel_path,
+            "advisory_only": True,
+            "invoked": True,
+            "release_relevant": release_relevant,
+            "has_release_evidence_block": has_release_evidence_block,
+            "has_release_candidate_profile": has_profile,
+            "release_readiness_present": release_readiness_present,
+            "known_tiers": known_tiers,
+            "recorded_pass_commands": passing_commands,
+            "review_input_claimed": review_input_claimed,
+            "missing_release_evidence_fields": missing_release_fields,
+            "missing_profile_fields": missing_profile_fields,
+            "missing_release_readiness_fields": release_readiness_missing,
+            "proof_trace_present": proof_trace_present,
+            "decision_state": decision_value or "not recorded",
+            "generated_report_warning": "Release evidence warnings are advisory only; they do not approve release, accept work, or become proof.",
+        },
+    }
+
+
+def field_label_present(text: str, label: str) -> bool:
+    normalized = text.lower()
+    normalized_label = label.lower()
+    key = normalized_label.replace(" ", "_")
+    return f"{normalized_label}:" in normalized or f"- {normalized_label}:" in normalized or f"{key}:" in normalized
+
+
+def reversal_workflow_quality(bead: BeadRecord | None, check_results: list[dict[str, Any]]) -> dict[str, Any]:
+    if bead is None:
+        return {
+            "status": "warning",
+            "warnings": ["current bead is missing"],
+            "details": {"advisory_only": True, "invoked": False},
+        }
+
+    combined_text = "\n".join(
+        [
+            bead.title,
+            bead.bead_kind,
+            bead.primary_authority,
+            bead.parent_prd,
+            " ".join(bead.requirement_ids),
+            " ".join(str(value) for value in bead.frontmatter.values()),
+            " ".join(bead.closeout.values()),
+            " ".join(bead.sections.values()),
+            bead.handback,
+        ]
+    )
+    lower_text = combined_text.lower()
+    invoked = any(term in lower_text for term in REVERSAL_TRIGGER_TERMS)
+    if not invoked:
+        return {
+            "status": "not_invoked",
+            "warnings": [],
+            "details": {"current_bead": bead.rel_path, "advisory_only": True, "invoked": False},
+        }
+
+    missing_fields = [
+        key
+        for key, label in REVERSAL_WORKFLOW_FIELDS.items()
+        if not field_label_present(combined_text, label)
+    ]
+    bead_rows = [row for row in check_results if row.get("bead") == bead.rel_path]
+    passing_commands = [str(row.get("command") or "") for row in bead_rows if row.get("status") == "pass"]
+    warnings: list[str] = []
+    if missing_fields:
+        warnings.append("reversal workflow is missing required fields: " + ", ".join(missing_fields))
+    if not passing_commands:
+        warnings.append("reversal workflow has no recorded passing checks")
+    if not manual_verification_structured(bead.closeout.get("manual_verification", "")):
+        warnings.append("reversal workflow manual verification is missing or vague")
+    if not review_decision_valid(bead.closeout.get("review_decision", "")):
+        warnings.append("reversal workflow review decision is missing or invalid")
+    if "git revert" in lower_text and (not passing_commands or not field_label_present(combined_text, "Reversal proof")):
+        warnings.append("Git revert is review input only; record reversal proof before acceptance")
+
+    forbidden_markers = {
+        "reopen_done_bead": ("reopen done", "reopen a done", "reopen `done`", "reopened done", "reopened the done"),
+        "delete_evidence": ("delete evidence", "deleted evidence", "remove evidence", "erase evidence"),
+        "rewrite_transition_log": ("rewrite transition", "rewrote transition", "edit transition log", "transition-log rewrite"),
+    }
+    forbidden_present = [
+        key
+        for key, markers in forbidden_markers.items()
+        if any(marker in lower_text for marker in markers)
+    ]
+    if forbidden_present:
+        warnings.append("reversal workflow mentions forbidden history mutation: " + ", ".join(forbidden_present))
+
+    return {
+        "status": "warning" if warnings else "pass",
+        "warnings": warnings,
+        "details": {
+            "current_bead": bead.rel_path,
+            "advisory_only": True,
+            "invoked": True,
+            "missing_fields": missing_fields,
+            "recorded_pass_commands": passing_commands,
+            "manual_verification_structured": manual_verification_structured(bead.closeout.get("manual_verification", "")),
+            "review_decision": bead.closeout.get("review_decision", "not recorded"),
+            "git_revert_mentioned": "git revert" in lower_text,
+            "forbidden_history_mutation_markers": forbidden_present,
+            "generated_report_warning": "Reversal workflow warnings are generated evidence only; they do not approve reversal, rollback, transition, or history mutation.",
+        },
+    }
+
+
+def delegation_reentry_pack(
+    *,
+    bead: BeadRecord | None,
+    changed_paths: list[str],
+    check_results: list[dict[str, Any]],
+    manual_verification: str = "",
+    unresolved_risks: list[str] | None = None,
+    external_status_evidence: dict[str, Any] | None = None,
+    forbidden_actions_not_taken: list[str] | None = None,
+    next_human_action: str = "review returned evidence before continuing",
+) -> dict[str, Any]:
+    checks = [
+        {
+            "command": row.get("command"),
+            "status": row.get("status"),
+            "timestamp": row.get("timestamp"),
+        }
+        for row in check_results
+        if row.get("command") or row.get("status")
+    ]
+    external = external_status_evidence or {
+        "status": "not_requested",
+        "advisory_only": True,
+        "summary": "No external status evidence was requested.",
+    }
+    return {
+        "advisory_only": True,
+        "source_prd": "tasks/prds/PRD-037-delegation-re-entry-evidence-pack.md",
+        "scope_returned": {
+            "current_bead": bead.rel_path if bead else "missing",
+            "primary_authority": bead.primary_authority if bead else "missing",
+            "delegation_mode": bead.delegation_mode if bead else "missing",
+            "autonomy_level": bead.autonomy_level if bead else "missing",
+        },
+        "changed_files": changed_paths,
+        "checks_and_results": checks,
+        "manual_verification": manual_verification or "not recorded",
+        "approval_still_required": [
+            "implementation acceptance",
+            "merge approval",
+            "transition approval",
+            "external mutation",
+            "scope expansion",
+        ],
+        "unresolved_risks": unresolved_risks or [],
+        "external_status_evidence": external,
+        "forbidden_actions_not_taken": forbidden_actions_not_taken
+        or [
+            "task selection",
+            "PRD approval",
+            "bead activation",
+            "implementation acceptance",
+            "merge approval",
+            "release approval",
+            "GitHub mutation",
+            "external mutation",
+        ],
+        "recommended_next_human_action": next_human_action,
+        "generated_report_warning": "Delegation re-entry fields are evidence only; they do not approve continue, review, merge, transition, or external mutation.",
+    }
+
+
 def completion_handoff_quality(
     root: Path,
     todo: dict[str, Any],
@@ -1890,6 +2688,7 @@ def completion_handoff_quality(
     current_checks: dict[tuple[str, str], dict[str, Any]],
     events: list[dict[str, Any]],
     promotion_state: dict[str, Any],
+    changed: list[str],
 ) -> dict[str, Any]:
     warnings: list[str] = []
     if bead is None:
@@ -1903,6 +2702,9 @@ def completion_handoff_quality(
     closeout = bead.closeout
     todo_sections = todo.get("sections") or {}
     bead_map = {item.rel_path: item for item in beads}
+    release_evidence = release_evidence_quality(bead, check_results)
+    reference_followthrough = reference_followthrough_quality(bead, changed)
+    reversal_workflow = reversal_workflow_quality(bead, check_results)
 
     if not bead_rows:
         warnings.append("closeout exists but no recorded checks exist for the active bead")
@@ -1933,7 +2735,8 @@ def completion_handoff_quality(
 
     latest_check = latest_check_time_for_bead(check_results, bead)
     latest_close = latest_event_time(events, "session-close", bead.rel_path)
-    if latest_check and (latest_close is None or latest_close < latest_check):
+    session_freshness = completion_session_freshness(bead.status, latest_check, latest_close)
+    if session_freshness == "stale":
         warnings.append("active bead has recorded evidence newer than the latest session close")
 
     required_context = {
@@ -1956,10 +2759,15 @@ def completion_handoff_quality(
     if not (bead.run_contract or {}).get("present"):
         required_context["allowed actions"] = "not applicable; no run contract declared"
         required_context["proof needed"] = "not applicable; no run contract declared"
+    if reversal_workflow.get("details", {}).get("invoked"):
+        required_context["reversal workflow"] = "record superseded bead, reversal target, reversal reason, preserved behavior, reversal proof, and approvals still required"
 
     close_state = close_readiness(bead, current_checks)
+    accepted_hold = accepted_hold_reentry_state(bead, close_state, promotion_state)
     if bead.status in {"needs_info", "manual_testing"}:
         next_safe_action = "record exact blocked escape path or create a narrow unblocker bead"
+    elif accepted_hold.get("eligible"):
+        next_safe_action = accepted_hold["next_safe_action"]
     elif close_state.get("eligible") and review_decision_accepted(closeout.get("review_decision", "")):
         next_safe_action = "review transition proposal; user approval is still required"
     elif bead_rows:
@@ -1981,6 +2789,22 @@ def completion_handoff_quality(
         if not any(term in escape_text for term in required_terms):
             warnings.append("blocked or manual-testing bead lacks owner, exact missing input, escape path, or unblocker signal")
 
+    if release_evidence.get("status") == "warning":
+        warnings.extend([f"release evidence: {warning}" for warning in release_evidence.get("warnings") or []])
+    if reference_followthrough.get("status") == "needs_review":
+        warnings.extend([f"reference follow-through: {warning}" for warning in reference_followthrough.get("warnings") or []])
+    if reversal_workflow.get("status") == "warning":
+        warnings.extend([f"reversal workflow: {warning}" for warning in reversal_workflow.get("warnings") or []])
+
+    delegation_reentry = delegation_reentry_pack(
+        bead=bead,
+        changed_paths=changed,
+        check_results=bead_rows,
+        manual_verification=closeout.get("manual_verification", "not recorded"),
+        unresolved_risks=[warning for warning in warnings if "re-entry" in warning or "approval" in warning or "proof" in warning],
+        next_human_action=next_safe_action,
+    )
+
     details = {
         "current_bead": bead.rel_path,
         "closeout_status": "complete" if not close_state.get("blockers") else "incomplete",
@@ -1991,10 +2815,16 @@ def completion_handoff_quality(
         "review_decision": closeout.get("review_decision", "not recorded"),
         "latest_check_timestamp": latest_check.isoformat() if latest_check else None,
         "latest_session_close_timestamp": latest_close.isoformat() if latest_close else None,
+        "session_freshness": session_freshness,
         "next_bead": next_rel or next_value or "not recorded",
         "next_bead_start_readiness": next_start,
+        "accepted_hold": accepted_hold,
         "handoff_context_missing": missing_context,
         "next_safe_action": next_safe_action,
+        "release_evidence": release_evidence,
+        "reference_followthrough": reference_followthrough,
+        "reversal_workflow": reversal_workflow,
+        "delegation_reentry": delegation_reentry,
         "handoff_packet": required_context,
         "generated_report_warning": "Generated handoff packets are evidence only; do not use them as active memory, task selection, or transition approval.",
     }
@@ -2090,8 +2920,380 @@ def tool_execution_quality(
         "approval_gap_count": len(set(approval_gaps)),
         "destructive_count": len(destructive_rows),
         "missing_failure_category_count": len(missing_failure_category),
+        "delegation_reentry_evidence_fields": [
+            "scope returned",
+            "changed files",
+            "checks and results",
+            "manual verification",
+            "approval still required",
+            "unresolved risks",
+            "external status evidence",
+            "forbidden actions not taken",
+            "recommended next human action",
+        ],
+        "delegation_reentry_forbidden_uses": [
+            "command approval",
+            "implementation acceptance",
+            "merge approval",
+            "transition approval",
+            "GitHub mutation",
+            "external mutation",
+        ],
     }
     return {"status": "warning" if warnings else "pass", "warnings": warnings, "details": details}
+
+
+SESSION_FRICTION_FORBIDDEN_USES = [
+    "task selection",
+    "PRD approval",
+    "bead activation",
+    "command approval",
+    "review acceptance",
+    "memory promotion",
+    "owner-file edits",
+    "generated proof",
+    "package-manager behavior",
+]
+
+
+def session_friction_finding(
+    category: str,
+    summary: str,
+    source_refs: list[str],
+    *,
+    confidence: str = "medium",
+    freshness: str = "current",
+    recommended_destination: str = "human review",
+    suggested_next_step: str = "Review the cited evidence before promoting any lesson.",
+) -> dict[str, Any]:
+    return {
+        "category": category,
+        "summary": summary,
+        "source_refs": source_refs[:8],
+        "confidence": confidence,
+        "freshness": freshness,
+        "recommended_destination": recommended_destination,
+        "suggested_next_step": suggested_next_step,
+        "forbidden_uses": SESSION_FRICTION_FORBIDDEN_USES,
+    }
+
+
+def session_friction_review(
+    root: Path,
+    tool_rows: list[dict[str, Any]],
+    check_results: list[dict[str, Any]],
+    loop_rows: list[dict[str, Any]],
+    tool_execution: dict[str, Any],
+    completion_handoff: dict[str, Any],
+    memory: dict[str, Any],
+) -> dict[str, Any]:
+    findings: list[dict[str, Any]] = []
+    warnings: list[str] = []
+    failed_rows = [
+        row
+        for row in tool_rows
+        if str(row.get("status") or "").lower() in {"fail", "failed", "blocked"}
+    ]
+    category_counts = Counter(str(row.get("failure_category") or "").strip() for row in failed_rows)
+    for category, count in sorted(category_counts.items()):
+        if category and count >= 2:
+            refs = [
+                f"logs/tool-runs.jsonl:{row.get('timestamp') or 'unknown'}:{row.get('command') or row.get('tool') or 'tool run'}"
+                for row in failed_rows
+                if str(row.get("failure_category") or "").strip() == category
+            ]
+            findings.append(
+                session_friction_finding(
+                    "repeated_failure_category",
+                    f"{count} failed or blocked tool runs share failure category `{category}`.",
+                    refs,
+                    confidence="high",
+                    recommended_destination="tasks/reference/TOOL-EXECUTION-PROTOCOL.md or reviewed memory card candidate",
+                    suggested_next_step="Review whether a command-pattern note or protocol clarification would prevent the repeated failure.",
+                )
+            )
+
+    missing_failure_rows = [row for row in failed_rows if not str(row.get("failure_category") or "").strip()]
+    if missing_failure_rows:
+        findings.append(
+            session_friction_finding(
+                "missing_failure_category",
+                f"{len(missing_failure_rows)} failed or blocked tool runs lack a failure category.",
+                [
+                    f"logs/tool-runs.jsonl:{row.get('timestamp') or 'unknown'}:{row.get('command') or row.get('tool') or 'tool run'}"
+                    for row in missing_failure_rows
+                ],
+                recommended_destination="tasks/reference/TOOL-EXECUTION-PROTOCOL.md",
+                suggested_next_step="Classify future failures with the existing failure-category vocabulary before treating the lesson as reusable.",
+            )
+        )
+
+    unavailable_rows = [
+        row
+        for row in failed_rows
+        if str(row.get("failure_category") or "") in {"unavailable_command", "missing_dependency"}
+    ]
+    if unavailable_rows:
+        findings.append(
+            session_friction_finding(
+                "unavailable_command_or_dependency",
+                "One or more tool runs failed because a command or dependency was unavailable.",
+                [
+                    f"logs/tool-runs.jsonl:{row.get('timestamp') or 'unknown'}:{row.get('command') or row.get('tool') or 'tool run'}"
+                    for row in unavailable_rows
+                ],
+                recommended_destination="command-pattern note or setup/support protocol follow-up",
+                suggested_next_step="Prefer documenting the shortest validation path or fallback command over adding an installer or wrapper.",
+            )
+        )
+
+    blocked_rows = [
+        row
+        for row in failed_rows
+        if str(row.get("failure_category") or "") in {"permission_or_sandbox_blocked", "user_approval_required", "destructive_action_blocked"}
+    ]
+    if blocked_rows:
+        findings.append(
+            session_friction_finding(
+                "sandbox_or_approval_block",
+                "One or more tool runs were blocked by sandbox, approval, or destructive-action boundaries.",
+                [
+                    f"logs/tool-runs.jsonl:{row.get('timestamp') or 'unknown'}:{row.get('command') or row.get('tool') or 'tool run'}"
+                    for row in blocked_rows
+                ],
+                confidence="high",
+                recommended_destination="run contract, files-in-play, or tool execution protocol follow-up",
+                suggested_next_step="Review whether the active bead should name allowed actions, approval gates, or a narrower validation route.",
+            )
+        )
+
+    tool_warnings = [str(warning) for warning in (tool_execution.get("warnings") or [])]
+    completion_warnings = [str(warning) for warning in (completion_handoff.get("warnings") or [])]
+    stale_terms = ("stale", "newer than", "session close")
+    stale_warnings = [warning for warning in tool_warnings + completion_warnings if any(term in warning.lower() for term in stale_terms)]
+    if stale_warnings:
+        findings.append(
+            session_friction_finding(
+                "stale_check_or_closeout_evidence",
+                "Current generated checks indicate stale check or closeout evidence.",
+                [f"compiled_state:{warning}" for warning in stale_warnings],
+                recommended_destination="tasks/reference/SESSION-COMPLETION-HANDOFF-PROTOCOL.md or closeout review",
+                suggested_next_step="Refresh recorded checks or closeout evidence before using the old result as proof.",
+            )
+        )
+
+    generated_refresh_warnings = [warning for warning in tool_warnings if "generated reports were refreshed" in warning.lower()]
+    if generated_refresh_warnings:
+        findings.append(
+            session_friction_finding(
+                "generated_refresh_without_verification",
+                "Generated reports appear to have changed without matching verification evidence.",
+                [f"compiled_state:{warning}" for warning in generated_refresh_warnings],
+                recommended_destination="completion closeout or verification protocol follow-up",
+                suggested_next_step="Record the relevant verification command before treating refreshed generated output as useful evidence.",
+            )
+        )
+
+    memory_warnings = [str(warning) for warning in (memory.get("warnings") or [])]
+    memory_pressure = [
+        warning
+        for warning in memory_warnings
+        if any(term in warning.lower() for term in ("token", "oversized", "too large", "recall", "memory pressure"))
+    ]
+    if memory_pressure:
+        findings.append(
+            session_friction_finding(
+                "over_broad_context_or_memory_pressure",
+                "Reviewed memory or generated memory summaries indicate context-pressure risk.",
+                [f"compiled_state:memory:{warning}" for warning in memory_pressure],
+                recommended_destination="reviewed memory split, selective recall, or Memory Protocol follow-up",
+                suggested_next_step="Use selective recall or split/promote reviewed cards before loading broad memory context.",
+            )
+        )
+
+    memory_details = memory.get("details") if isinstance(memory.get("details"), dict) else {}
+    memory_search_sources = [
+        key
+        for key in ("query", "recall", "retrieval_review", "query_misses", "weak_matches")
+        if key in memory_details
+    ]
+    if not memory_search_sources:
+        warnings.append("memory-search source evidence is unavailable; memory-search friction was not inferred")
+
+    if not findings:
+        findings.append(
+            session_friction_finding(
+                "no_safe_evidence_found",
+                "No repeated safe session-friction evidence was found in local ledgers or compiled summaries.",
+                ["logs/tool-runs.jsonl", "logs/check-results.jsonl", "logs/loop-runs.jsonl", "compiled_state:tool_execution", "compiled_state:completion_handoff", "compiled_state:memory"],
+                confidence="low",
+                freshness="unknown",
+                recommended_destination="none",
+                suggested_next_step="Do not create a memory card or protocol follow-up without cited evidence.",
+            )
+        )
+
+    actionable = [finding for finding in findings if finding.get("category") != "no_safe_evidence_found"]
+    details = {
+        "advisory_only": True,
+        "owner_protocol": "tasks/reference/TOOL-EXECUTION-PROTOCOL.md",
+        "secondary_protocols": [
+            "tasks/reference/MEMORY-PROTOCOL.md",
+            "tasks/reference/SESSION-COMPLETION-HANDOFF-PROTOCOL.md",
+            "tasks/reference/EXTENSION-PROTOCOL.md",
+        ],
+        "source_ledgers": {
+            "tool_runs": len(tool_rows),
+            "failed_or_blocked_tool_runs": len(failed_rows),
+            "check_results": len(check_results),
+            "loop_events": len(loop_rows),
+        },
+        "memory_search_source_evidence": "available" if memory_search_sources else "unknown",
+        "findings": findings,
+    }
+    return {
+        "status": "warning" if actionable else "pass",
+        "generated_report_warning": SESSION_FRICTION_GENERATED_WARNING,
+        "warnings": warnings,
+        "details": details,
+    }
+
+
+ATTRIBUTION_EMPTY_VALUES = {"", "none", "none recorded", "not recorded", "missing", "unknown", "n/a"}
+
+
+def attribution_value_present(value: object) -> bool:
+    return str(value or "").strip().lower() not in ATTRIBUTION_EMPTY_VALUES
+
+
+def latest_journal_entries_by_bead(root: Path) -> dict[str, dict[str, Any]]:
+    latest: dict[str, dict[str, Any]] = {}
+    for row in load_jsonl(root / "logs" / "bead-build-journal.jsonl"):
+        bead = str(row.get("bead") or "")
+        if bead:
+            latest[bead] = row
+    return latest
+
+
+def git_commit_author_hint(root: Path, commit: object) -> str:
+    commit_id = str(commit or "").strip()
+    if not commit_id or commit_id.lower() in ATTRIBUTION_EMPTY_VALUES:
+        return ""
+    code, out = git_read(["show", "-s", "--format=%an <%ae>", commit_id], root)
+    return out.strip() if code == 0 else ""
+
+
+def build_attribution_entry(root: Path, bead: Any, latest_journal: dict[str, Any] | None) -> dict[str, Any]:
+    human = normalize_inline_status_value(bead.closeout.get("human_contributor", "not recorded"))
+    role = normalize_inline_status_value(bead.closeout.get("contributor_role", "not recorded"))
+    agent = normalize_inline_status_value(bead.closeout.get("agent_tool_surface", "not recorded"))
+    reviewer = normalize_inline_status_value(bead.closeout.get("attribution_reviewed_by", "not reviewed"))
+    uncertainty = normalize_inline_status_value(bead.closeout.get("attribution_uncertainty", "not recorded"))
+
+    journal = latest_journal if isinstance(latest_journal, dict) else {}
+    journal_git = journal.get("git") if isinstance(journal.get("git"), dict) else {}
+    git_author = git_commit_author_hint(root, journal_git.get("end_commit"))
+    changes = journal.get("changes") if isinstance(journal.get("changes"), dict) else {}
+    changed_paths: list[str] = []
+    for group in ("implementation", "unverified_possible_implementation"):
+        for item in changes.get(group) or []:
+            if isinstance(item, dict):
+                path = str(item.get("path") or "").strip()
+                if path and path not in changed_paths:
+                    changed_paths.append(path)
+
+    has_human = attribution_value_present(human)
+    has_agent = attribution_value_present(agent)
+    has_reviewer = attribution_value_present(reviewer) and reviewer.strip().lower() != "not reviewed"
+
+    if has_human and has_agent and has_reviewer:
+        confidence = "reviewed_closeout"
+        source = "bead closeout"
+    elif has_human or has_agent:
+        confidence = "partial_closeout"
+        source = "bead closeout"
+    elif git_author:
+        confidence = "git_hint_only"
+        source = "git commit author hint"
+    else:
+        confidence = "missing"
+        source = "not recorded"
+
+    entry_warnings: list[str] = []
+    if confidence == "missing":
+        entry_warnings.append("human contributor and agent/tool attribution are not recorded in closeout")
+    elif confidence == "git_hint_only":
+        entry_warnings.append("Git author evidence is only a hint and does not identify the human contributor or agent/tool surface")
+    elif confidence == "partial_closeout":
+        entry_warnings.append("attribution closeout is partial and needs review before relying on it")
+
+    return {
+        "bead": bead.rel_path,
+        "bead_id": bead.bead_id,
+        "title": bead.title,
+        "status": bead.status,
+        "primary_authority": bead.primary_authority,
+        "human_contributor": human,
+        "contributor_role": role,
+        "agent_tool_surface": agent,
+        "attribution_reviewed_by": reviewer,
+        "attribution_uncertainty": uncertainty,
+        "attribution_source": source,
+        "evidence_confidence": confidence,
+        "git_author_hint": git_author or "not available",
+        "journal_timestamp": journal.get("timestamp"),
+        "changed_paths": changed_paths[:20],
+        "warnings": entry_warnings,
+    }
+
+
+def build_attribution_ledger(root: Path, beads: list[Any]) -> dict[str, Any]:
+    latest_journal = latest_journal_entries_by_bead(root)
+    entries = [build_attribution_entry(root, bead, latest_journal.get(bead.rel_path)) for bead in beads]
+    missing = [entry for entry in entries if entry.get("evidence_confidence") == "missing"]
+    git_hints = [entry for entry in entries if entry.get("evidence_confidence") == "git_hint_only"]
+    partial = [entry for entry in entries if entry.get("evidence_confidence") == "partial_closeout"]
+    reviewed = [entry for entry in entries if entry.get("evidence_confidence") == "reviewed_closeout"]
+    warnings: list[str] = []
+    if missing:
+        warnings.append(f"{len(missing)} bead(s) have no reviewed build attribution")
+    if git_hints:
+        warnings.append(f"{len(git_hints)} bead(s) have only Git author hint attribution")
+    if partial:
+        warnings.append(f"{len(partial)} bead(s) have partial closeout attribution")
+
+    return {
+        "status": "warning" if warnings else "pass",
+        "warnings": warnings,
+        "generated_report_warning": BUILD_ATTRIBUTION_GENERATED_WARNING,
+        "details": {
+            "entry_count": len(entries),
+            "reviewed_closeout_count": len(reviewed),
+            "partial_closeout_count": len(partial),
+            "git_hint_only_count": len(git_hints),
+            "missing_attribution_count": len(missing),
+            "advisory_only": True,
+            "primary_source": "bead Closeout Evidence",
+            "supporting_sources": ["logs/bead-build-journal.jsonl", "git commit author hints", "bead metadata"],
+            "forbidden_uses": [
+                "task selection",
+                "PRD approval",
+                "bead activation",
+                "implementation acceptance",
+                "merge approval",
+                "release approval",
+                "contributor scoring",
+                "blame assignment",
+                "telemetry",
+                "GitHub mutation",
+                "registry behavior",
+                "optional-pack behavior",
+                "package-manager behavior",
+            ],
+            "next_safe_action": "review missing or partial attribution in bead closeout before relying on the ledger",
+            "entries": entries,
+        },
+    }
 
 
 def start_readiness(bead: BeadRecord, bead_map: dict[str, BeadRecord]) -> dict[str, Any]:
@@ -2181,8 +3383,8 @@ def promotion_readiness(
     close_state = close_readiness(bead, latest_checks)
     blockers.extend(close_state["blockers"])
 
-    if bead.status not in {"review", "done"}:
-        blockers.append(f"current bead status must be review or done before promotion; found {bead.status or 'missing'}")
+    if bead.status != "review":
+        blockers.append(f"current bead status must be review before promotion; found {bead.status or 'missing'}")
 
     if not review_decision_accepted(close_state["review_decision"]):
         blockers.append("review decision is not accepted")
@@ -2206,6 +3408,59 @@ def promotion_readiness(
     }
 
 
+ACCEPTED_HOLD_BLOCKER_MARKERS = (
+    "current bead status must be review before promotion",
+    "next bead is not named",
+    "next bead file is missing",
+    "next bead blocker:",
+)
+
+
+def accepted_hold_reentry_state(
+    bead: BeadRecord,
+    close_state: dict[str, Any],
+    promotion_state: dict[str, Any],
+) -> dict[str, Any]:
+    blockers = [str(item) for item in (promotion_state.get("blockers") or [])]
+    normalized = [item.lower() for item in blockers]
+    closeout_complete = bool(close_state.get("eligible"))
+    review_accepted = review_decision_accepted(str(close_state.get("review_decision") or ""))
+    status_held = bead.status in {"in_progress", "review"}
+    blockers_are_hold_only = bool(normalized) and all(
+        any(marker in blocker for marker in ACCEPTED_HOLD_BLOCKER_MARKERS) for blocker in normalized
+    )
+    next_bead_blocked = any("next bead" in blocker for blocker in normalized)
+
+    eligible = (
+        closeout_complete
+        and review_accepted
+        and status_held
+        and not promotion_state.get("eligible")
+        and blockers_are_hold_only
+        and next_bead_blocked
+    )
+
+    if eligible:
+        next_safe_action = "author or propose the next bead before transition approval"
+        summary = "The active bead is accepted and held only because next-bead transition inputs are not ready."
+    else:
+        next_safe_action = "use normal closeout, review, or transition routing"
+        summary = "No accepted-hold state detected."
+
+    return {
+        "eligible": eligible,
+        "advisory_only": True,
+        "state": "accepted_hold" if eligible else "not_accepted_hold",
+        "current_bead_status": bead.status,
+        "closeout_complete": closeout_complete,
+        "review_accepted": review_accepted,
+        "promotion_blockers": blockers,
+        "next_safe_action": next_safe_action,
+        "summary": summary,
+        "does_not_approve_transition": True,
+    }
+
+
 def follow_up_suggestion(bead: BeadRecord, close_state: dict[str, Any]) -> str:
     explicit = normalize_optional(bead.closeout.get("follow_up_bead_needed", ""))
     if explicit:
@@ -2223,6 +3478,7 @@ def follow_up_suggestion(bead: BeadRecord, close_state: dict[str, Any]) -> str:
 
 def bead_depth_quality(bead: BeadRecord | None) -> dict[str, Any]:
     warnings: list[str] = []
+    decision_reasons: list[str] = []
     if not bead:
         return {
             "status": "warning",
@@ -2233,6 +3489,8 @@ def bead_depth_quality(bead: BeadRecord | None) -> dict[str, Any]:
                 "why_this_matters": "Precode needs one active bead before it can tell whether planning is too light or too heavy.",
                 "stop_if": "Stop if the agent cannot name the active bead.",
                 "approval_prompt": "Ask the agent to repair active state before continuing.",
+                "shortest_next_action": "Repair active state so one active bead is visible.",
+                "decision_reasons": ["no active bead is available for depth review"],
                 "advisory_only": True,
             },
         }
@@ -2284,47 +3542,93 @@ def bead_depth_quality(bead: BeadRecord | None) -> dict[str, Any]:
         "required_planning_depth": {"value": inferred_depth, "used": not bool(bead.required_planning_depth)},
         "autonomy_level": {"value": inferred_autonomy, "used": not bool(bead.autonomy_level)},
     }
+    depth_order = ["none", "brief", "PRD", "PRD+architecture", "PRD+architecture+test-plan"]
+    depth_rank = {value: index for index, value in enumerate(depth_order)}
+    declared_depth_rank = depth_rank.get(required_depth, -1)
+    inferred_depth_rank = depth_rank.get(inferred_depth, -1)
+    explicit_depth = bool(bead.required_planning_depth)
+    explicit_complexity = bool(bead.complexity)
+    explicit_autonomy = bool(bead.autonomy_level)
 
     if bead.complexity and bead.complexity not in COMPLEXITY_LEVELS:
         warnings.append(f"unknown complexity `{bead.complexity}`")
+        decision_reasons.append("the declared complexity is not one of the schema values")
     if bead.required_planning_depth and bead.required_planning_depth not in REQUIRED_PLANNING_DEPTHS:
         warnings.append(f"unknown required_planning_depth `{bead.required_planning_depth}`")
+        decision_reasons.append("the declared planning depth is not one of the schema values")
     if bead.autonomy_level and bead.autonomy_level not in AUTONOMY_LEVELS:
         warnings.append(f"unknown autonomy_level `{bead.autonomy_level}`")
+        decision_reasons.append("the declared autonomy level is not one of the schema values")
 
     if bead.complexity == "trivial" and file_count > 5:
         warnings.append("trivial bead has more than 5 files in play; consider narrow or split scope")
+        decision_reasons.append("declared trivial scope is wider than the files-in-play count suggests")
+    if explicit_complexity and complexity in {"trivial", "narrow"} and explicit_depth and declared_depth_rank >= depth_rank["PRD+architecture"]:
+        warnings.append("tiny or narrow bead appears to carry heavy planning ceremony; lower the depth or explain the risk")
+        decision_reasons.append("low-risk work appears to require PRD+architecture ceremony without visible risk")
+    if explicit_complexity and complexity == "multi-system" and file_count <= 5 and not sensitive_surface:
+        warnings.append("multi-system complexity is declared but files in play look narrow; confirm this is not over-scoped")
+        decision_reasons.append("declared multi-system scope is not obvious from the active bead shape")
+    if explicit_depth and inferred_depth_rank >= 0 and declared_depth_rank >= 0 and declared_depth_rank < inferred_depth_rank:
+        warnings.append(
+            f"declared planning depth `{required_depth}` is lighter than inferred `{inferred_depth}`; add rationale or strengthen planning"
+        )
+        decision_reasons.append("declared planning depth is weaker than the inferred risk")
     if complexity in {"high-risk", "multi-system"}:
         if required_depth in {"", "none", "brief"}:
             warnings.append("high-risk or multi-system bead should require PRD+architecture planning depth or stronger")
+            decision_reasons.append("risky work has weak planning depth")
         if not any(tier in {"integration", "browser", "manual", "external"} for tier in bead.verification_type):
             warnings.append("high-risk or multi-system bead should include runtime, manual, or external verification")
+            decision_reasons.append("risky work lacks stronger verification evidence")
         if not stop_text:
             warnings.append("high-risk or multi-system bead should name stop conditions")
+            decision_reasons.append("risky work has no explicit stop condition")
     if sensitive_surface and required_depth in {"", "none", "brief"}:
         warnings.append("sensitive-surface bead should not use none/brief planning depth without explicit rationale")
+        decision_reasons.append("sensitive-surface work has weak planning depth")
     if autonomy == "bounded-afk":
+        if file_count == 0 or file_count > 8:
+            warnings.append("bounded-afk bead should keep files in play tightly bounded")
+            decision_reasons.append("bounded-AFK work needs narrow files in play before delegation")
         if not bead.checks:
             warnings.append("bounded-afk bead needs explicit checks")
+            decision_reasons.append("bounded-AFK work is missing explicit checks")
         if not stop_text:
             warnings.append("bounded-afk bead needs explicit stop conditions")
+            decision_reasons.append("bounded-AFK work is missing stop conditions")
+        if not bead.test_strategy:
+            warnings.append("bounded-afk bead needs a declared test_strategy")
+            decision_reasons.append("bounded-AFK work is missing a test strategy")
+        if not bead.review_context:
+            warnings.append("bounded-afk bead needs review_context for re-entry review")
+            decision_reasons.append("bounded-AFK work is missing re-entry review context")
+        elif bead.review_context == "same_session_ok":
+            warnings.append("bounded-afk bead should usually use fresh_context_recommended or fresh_context_required for re-entry review")
+            decision_reasons.append("bounded-AFK work should be reviewable after context reload")
         if file_count > 20:
             warnings.append("bounded-afk bead exceeds the 20-file operating limit")
+            decision_reasons.append("bounded-AFK work spans too many files")
     if autonomy == "human-only":
         gate_text = " ".join([stop_text, bead.handback, bead.closeout.get("blocked_escape", "")]).lower()
         if not any(term in gate_text for term in ("manual", "approval", "human", "user", "dashboard", "external")):
             warnings.append("human-only bead should name the manual gate, approval, or human-owned action")
+            decision_reasons.append("human-only work does not name the human-owned gate")
 
     if warnings:
-        user_decision = "approval needed" if sensitive_surface or autonomy == "human-only" else "ask for proof"
+        user_decision = "approval needed" if sensitive_surface or (autonomy == "human-only" and explicit_autonomy) else "ask for proof"
         summary = "This bead may need clearer planning, proof, or human approval before a beginner should trust it."
         stop_if = "Stop if the agent cannot explain the planning depth, checks, stop conditions, or approval gate in plain English."
         approval_prompt = "Ask the agent what planning or approval is missing before continuing."
+        shortest_next_action = "Explain or fix the first adaptive-depth warning before continuing."
     else:
         user_decision = "continue"
         summary = "The planning depth looks proportionate for this bead."
         stop_if = "Stop if the task grows beyond the named files, risk, or checks."
         approval_prompt = "No extra planning approval is suggested by adaptive depth."
+        shortest_next_action = "Continue inside the active bead and record its declared checks."
+        if any(item["used"] for item in inferred_defaults.values()):
+            decision_reasons.append("missing adaptive-depth fields were inferred for backward compatibility")
 
     return {
         "status": "warning" if warnings else "pass",
@@ -2339,14 +3643,361 @@ def bead_depth_quality(bead: BeadRecord | None) -> dict[str, Any]:
             "verification_type": bead.verification_type,
             "sensitive_surface_detected": sensitive_surface,
             "inferred_defaults": inferred_defaults,
+            "inferred_defaults_used": any(item["used"] for item in inferred_defaults.values()),
+            "explicit_fields": {
+                "complexity": explicit_complexity,
+                "required_planning_depth": explicit_depth,
+                "autonomy_level": explicit_autonomy,
+            },
             "plain_english_summary": summary,
             "user_decision": user_decision,
             "why_this_matters": "Adaptive depth keeps tiny work light while asking for more planning and proof when risk rises.",
             "stop_if": stop_if,
             "approval_prompt": approval_prompt,
+            "shortest_next_action": shortest_next_action,
+            "decision_reasons": decision_reasons,
             "advisory_only": True,
         },
     }
+
+
+TASK_SUITABILITY_GENERATED_WARNING = (
+    "Task suitability output is generated evidence only; it does not choose work, approve PRDs, "
+    "activate beads, authorize implementation, accept review, approve commands, or create proof."
+)
+SUITABILITY_DECISIONS = {"continue", "clarify", "route", "split", "block", "stop"}
+
+
+def _task_suitability_payload_from_values(
+    *,
+    current_bead: str,
+    status: str,
+    bead_kind: str,
+    primary_authority: str,
+    parent_prd: str,
+    requirement_ids: list[str],
+    files_in_play: list[str],
+    checks: list[str],
+    verification_type: list[str],
+    stop_text: str,
+    done_when: str,
+    objective: str,
+    depends_on: list[str],
+    run_contract: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    warnings: list[str] = []
+    split_reasons: list[str] = []
+    missing_signals: list[str] = []
+    route_reasons: list[str] = []
+    block_reasons: list[str] = []
+    stop_reasons: list[str] = []
+    run_contract = run_contract or {}
+    full_text = " ".join(
+        [
+            current_bead,
+            status,
+            bead_kind,
+            primary_authority,
+            parent_prd,
+            " ".join(requirement_ids),
+            " ".join(files_in_play),
+            " ".join(checks),
+            " ".join(verification_type),
+            stop_text,
+            done_when,
+            objective,
+            " ".join(depends_on),
+        ]
+    ).lower()
+    file_count = len(files_in_play)
+    sensitive_surface = any(term in full_text for term in SENSITIVE_SURFACE_TERMS)
+    planning_like = any(term in full_text for term in ("clarify requirements", "shape the prd", "source intake", "product decision", "open question"))
+    implementation_kind = bead_kind.lower().strip() in IMPLEMENTATION_BEAD_KINDS
+    planning_kind = bead_kind.lower().strip() in PLANNING_BEAD_KINDS
+
+    if not current_bead or current_bead == "missing":
+        block_reasons.append("no active bead is visible")
+    if current_bead.startswith("_maintainer/") or primary_authority.startswith("_maintainer/"):
+        stop_reasons.append("maintainer-private material is being treated as public task authority")
+    if primary_authority.startswith("logs/") or primary_authority in GENERATED_REPORTS:
+        stop_reasons.append("generated evidence is being treated as primary task authority")
+    if status in {"needs_info", "manual_testing"}:
+        block_reasons.append("current bead is blocked or waiting for manual testing")
+    if not primary_authority:
+        missing_signals.append("primary authority source")
+    if implementation_kind and not parent_prd:
+        route_reasons.append("implementation work lacks parent PRD traceability")
+    if implementation_kind and not requirement_ids:
+        route_reasons.append("implementation work lacks requirement IDs")
+    if not checks:
+        missing_signals.append("proof or check path")
+    if not verification_type:
+        missing_signals.append("verification type")
+    if not stop_text.strip():
+        missing_signals.append("stop conditions")
+    if not objective.strip():
+        missing_signals.append("observable objective")
+    if not done_when.strip():
+        missing_signals.append("done-when target")
+    if any(term in done_when.lower() for term in VAGUE_DONE_TERMS):
+        split_reasons.append("done-when wording is broad, vague, or contains 'and then'")
+    if done_when.count("\n- ") > 4:
+        split_reasons.append("done-when has many checklist items")
+    if file_count > 12:
+        split_reasons.append("files in play are broad enough to consider splitting")
+    if len({Path(item).parts[0] for item in files_in_play if item}) > 4:
+        split_reasons.append("files in play span several top-level areas")
+    if sensitive_surface and not any(term in full_text for term in ("approval", "manual", "run contract", "user")):
+        route_reasons.append("sensitive or external surface lacks visible approval routing")
+    if planning_like and implementation_kind:
+        route_reasons.append("implementation bead appears to contain planning or product-definition work")
+    if planning_kind and any(Path(item).suffix in CODE_EXTENSIONS for item in files_in_play):
+        route_reasons.append("planning bead includes implementation-looking files")
+    if run_contract.get("required") and not run_contract.get("present"):
+        route_reasons.append("run contract appears required but absent")
+    if depends_on and any(item for item in depends_on if item not in {"none", "[]"}):
+        if not any(term in full_text for term in ("blocked", "waits", "manual setup", "unblocker")):
+            route_reasons.append("dependencies are named without a clear blocked or unblocker path")
+
+    if stop_reasons:
+        decision = "stop"
+        recommended = "Stop until authority drift is repaired and the correct owner source is named."
+    elif block_reasons:
+        decision = "block"
+        recommended = "Block work until active state, manual testing, or the blocked escape path is clear."
+    elif route_reasons:
+        decision = "route"
+        recommended = "Route through the named owner protocol or PRD/decomposition path before implementation."
+    elif split_reasons:
+        decision = "split"
+        recommended = "Split or narrow the candidate before activation or implementation."
+    elif missing_signals:
+        decision = "clarify"
+        recommended = "Clarify the missing suitability signals before treating the task as ready."
+    else:
+        decision = "continue"
+        recommended = "Continue inside the current approved scope; normal proof, review, and approval gates still apply."
+
+    warnings.extend(f"missing suitability signal: {item}" for item in missing_signals)
+    warnings.extend(f"split review: {item}" for item in split_reasons)
+    warnings.extend(f"route review: {item}" for item in route_reasons)
+    warnings.extend(f"blocker: {item}" for item in block_reasons)
+    warnings.extend(f"stop: {item}" for item in stop_reasons)
+    details = {
+        "current_bead": current_bead or "missing",
+        "suitability_decision": decision,
+        "suitability_questions": [
+            "Is the destination clear?",
+            "Is there exactly one primary authority source?",
+            "Is the work reviewable as one change?",
+            "Is the proof or check path known?",
+            "Are approval gates and stop conditions explicit?",
+            "Should this be clarified, routed, split, blocked, or stopped before work starts?",
+        ],
+        "split_reasons": split_reasons,
+        "missing_signals": missing_signals,
+        "route_reasons": route_reasons,
+        "block_reasons": block_reasons,
+        "stop_reasons": stop_reasons,
+        "files_in_play_count": file_count,
+        "checks_count": len(checks),
+        "verification_type": verification_type,
+        "sensitive_surface_detected": sensitive_surface,
+        "advisory_only": True,
+        "forbidden_uses": [
+            "task selection",
+            "task ranking",
+            "PRD approval",
+            "bead activation",
+            "implementation authorization",
+            "review acceptance",
+            "command approval",
+            "generated proof",
+        ],
+    }
+    return {
+        "status": "warning" if warnings else "pass",
+        "warnings": warnings,
+        "advisory_only": True,
+        "details": details,
+        "recommended_next_safe_action": recommended,
+        "generated_report_warning": TASK_SUITABILITY_GENERATED_WARNING,
+    }
+
+
+def task_suitability_quality(current_bead: BeadRecord | None) -> dict[str, Any]:
+    if not current_bead:
+        return _task_suitability_payload_from_values(
+            current_bead="missing",
+            status="missing",
+            bead_kind="",
+            primary_authority="",
+            parent_prd="",
+            requirement_ids=[],
+            files_in_play=[],
+            checks=[],
+            verification_type=[],
+            stop_text="",
+            done_when="",
+            objective="",
+            depends_on=[],
+        )
+    return _task_suitability_payload_from_values(
+        current_bead=current_bead.rel_path,
+        status=current_bead.status,
+        bead_kind=current_bead.bead_kind,
+        primary_authority=current_bead.primary_authority,
+        parent_prd=current_bead.parent_prd,
+        requirement_ids=current_bead.requirement_ids,
+        files_in_play=current_bead.files_in_play,
+        checks=current_bead.checks,
+        verification_type=current_bead.verification_type,
+        stop_text=current_bead.sections.get("Stop If", ""),
+        done_when=current_bead.sections.get("Done When", ""),
+        objective=current_bead.sections.get("Objective", ""),
+        depends_on=current_bead.depends_on,
+        run_contract=current_bead.run_contract,
+    )
+
+
+def stable_fix_eligibility(bead: BeadRecord | None, latest_checks: dict[tuple[str, str], dict[str, Any]]) -> dict[str, Any]:
+    warnings: list[str] = []
+    details: dict[str, Any] = {
+        "eligible": False,
+        "classification": "unknown",
+        "required_route": "PRD/bead",
+        "advisory_only": True,
+    }
+    if bead is None:
+        warnings.append("current bead is missing; repair active state before classifying stable-fix eligibility")
+        details.update({"classification": "recovery_repair", "required_route": "RECOVERY-PROTOCOL"})
+        return {"status": "warning", "warnings": warnings, "details": details}
+
+    bead_text = " ".join(
+        [
+            bead.title,
+            bead.bead_kind,
+            bead.primary_authority,
+            bead.parent_prd,
+            " ".join(bead.requirement_ids),
+            " ".join(bead.files_in_play),
+            " ".join(bead.checks),
+            bead.sections.get("Objective", ""),
+            bead.sections.get("Done When", ""),
+            bead.sections.get("Stop If", ""),
+            bead.handback,
+        ]
+    ).lower()
+    file_count = len(bead.files_in_play)
+    check_rows = check_rows_for_bead(bead, latest_checks)
+    missing_checks = [row["source"] for row in check_rows if row["status"] == "missing"]
+    failing_checks = [row["source"] for row in check_rows if row["status"] == "fail" or row["exit_code"] not in {0, None}]
+    check_sources = [row["source"] for row in check_rows]
+    sensitive_surface = any(term in bead_text for term in SENSITIVE_SURFACE_TERMS)
+    user_facing = any(term in bead_text for term in USER_FACING_TERMS | {"release", "ship", "production", "customer", "public docs", "support"})
+    broad_change = any(
+        term in bead_text
+        for term in (
+            "new feature",
+            "new product",
+            "new behavior",
+            "semantic change",
+            "architecture",
+            "schema",
+            "migration",
+            "external integration",
+            "workflow change",
+            "authority change",
+        )
+    )
+    recovery_signal = bead.status in {"needs_info", "manual_testing"} or any(
+        term in bead_text
+        for term in (
+            "broken active state",
+            "generated report",
+            "stale report",
+            "scope expansion",
+            "approval confusion",
+            "context loss",
+            "moved or renamed",
+        )
+    )
+    stable_fix_signal = any(
+        term in bead_text
+        for term in (
+            "stable fix",
+            "stable-fix",
+            "small fix",
+            "narrow fix",
+            "repair",
+            "bugfix",
+            "bug fix",
+            "hotfix",
+            "typo",
+            "broken link",
+            "validation fix",
+        )
+    ) or bead.bead_kind.lower().strip() in {"bugfix", "unblocker"}
+
+    if not bead.primary_authority:
+        warnings.append("stable fix needs a named owner file or primary authority")
+    if not bead.files_in_play:
+        warnings.append("stable fix needs scoped files_in_play")
+    elif file_count > 3:
+        warnings.append("stable fix should stay narrow; more than 3 files are in play")
+    if not bead.checks:
+        warnings.append("stable fix needs a clear validation path")
+    if missing_checks:
+        warnings.append(f"stable fix needs recorded check evidence: {missing_checks}")
+    if failing_checks:
+        warnings.append(f"stable fix cannot proceed while latest checks fail: {failing_checks}")
+    if sensitive_surface:
+        warnings.append("stable fix touches a sensitive, destructive, external, security, deployment, or rollback surface")
+    if user_facing:
+        warnings.append("stable fix appears release-relevant or user-facing")
+    if broad_change:
+        warnings.append("stable fix language cannot cover broad product, semantic, architecture, schema, workflow, or authority changes")
+    if recovery_signal:
+        warnings.append("repair-looking work should use the Recovery Protocol until the source owner and validation path are clear")
+    if not stable_fix_signal:
+        warnings.append("stable-fix intent is not explicit enough to classify as eligible")
+
+    if recovery_signal:
+        classification = "recovery_repair"
+        required_route = "RECOVERY-PROTOCOL"
+    elif sensitive_surface or broad_change:
+        classification = "broader_change"
+        required_route = "PRD/bead"
+    elif user_facing:
+        classification = "broader_change"
+        required_route = "RELEASE-READINESS-PROTOCOL"
+    elif missing_checks or failing_checks or not bead.checks or not bead.primary_authority or not bead.files_in_play:
+        classification = "needs_evidence"
+        required_route = "VERIFICATION-GUARDRAIL-PROTOCOL"
+    elif stable_fix_signal and file_count <= 3:
+        classification = "eligible_stable_fix"
+        required_route = "current_bead"
+    else:
+        classification = "unknown"
+        required_route = "PRD/bead"
+
+    eligible = classification == "eligible_stable_fix" and not warnings
+    details.update(
+        {
+            "eligible": eligible,
+            "classification": classification,
+            "required_route": required_route,
+            "current_bead": bead.rel_path,
+            "files_in_play_count": file_count,
+            "check_sources": check_sources,
+            "stable_fix_signal": stable_fix_signal,
+            "sensitive_surface_detected": sensitive_surface,
+            "user_facing_or_release_relevant": user_facing,
+            "recovery_signal": recovery_signal,
+            "why_this_matters": "Stable-fix eligibility keeps narrow repairs from hiding broader behavior, release, authority, or recovery changes.",
+        }
+    )
+    return {"status": "pass" if eligible else "warning", "warnings": warnings, "details": details}
 
 
 def git_status_changed_paths(root: Path) -> tuple[list[str], str | None]:
@@ -2410,18 +4061,18 @@ def command_classification(command: str, bead: BeadRecord | None) -> dict[str, A
     if any(term in lower for term in COMMAND_DESTRUCTIVE_TERMS):
         tool_class = "destructive"
         user_decision = "stop"
-        summary = "This command looks destructive. Stop and get explicit approval before running it."
-        approval_prompt = "Ask the user to approve the exact destructive command, expected effect, rollback or escape path, and evidence plan."
+        summary = "Stop before running this. It may delete, reset, drop, force-push, or otherwise cause hard-to-reverse damage."
+        approval_prompt = "Ask the user to approve the exact destructive command, expected effect, rollback or blocked escape path, and evidence plan."
     elif any(term in lower for term in COMMAND_SENSITIVE_TERMS):
         tool_class = "secret_bearing" if any(term in lower for term in ("secret", "token", "credential", "password", ".env")) else "external_mutation"
         user_decision = "approval needed"
-        summary = "This command touches a sensitive surface. Ask for approval before running it."
-        approval_prompt = "Ask the user to approve the exact sensitive action, scope, risk, and rollback or blocked escape path."
+        summary = "Ask before running this. It appears to touch secrets, auth, data, payments, deployment, or another sensitive surface."
+        approval_prompt = "Ask the user to approve the exact sensitive action, intended scope, risk, rollback or blocked escape path, and proof plan."
     elif any(term in lower for term in COMMAND_EXTERNAL_MUTATION_TERMS):
         tool_class = "external_mutation"
         user_decision = "approval needed"
-        summary = "This command may mutate an external service or shared branch. Ask for approval before running it."
-        approval_prompt = "Ask the user to approve the exact external mutation and recovery plan."
+        summary = "Ask before running this. It may mutate an external service, hosted environment, issue tracker, release, or shared branch."
+        approval_prompt = "Ask the user to approve the exact external mutation, affected system, recovery plan, and evidence to record afterward."
     elif any(term in lower for term in COMMAND_GENERATED_REFRESH_TERMS):
         tool_class = "generated_refresh"
         user_decision = "continue"
@@ -2436,12 +4087,12 @@ def command_classification(command: str, bead: BeadRecord | None) -> dict[str, A
         tool_class = "local_mutation"
         if sensitive_surface:
             user_decision = "approval needed"
-            summary = "This command may change local files on a sensitive bead. Ask for approval before running it."
-            approval_prompt = "Ask the user to approve the sensitive local mutation, expected files, and rollback or escape path."
+            summary = "Ask before running this. It may change local files while the bead involves a sensitive surface."
+            approval_prompt = "Ask the user to approve the sensitive local mutation, expected files, rollback or escape path, and proof plan."
         else:
             user_decision = "continue"
-            summary = "This command may change local project files. Continue only if the paths stay inside files_in_play."
-            approval_prompt = "Ask for approval if this widens scope, installs dependencies, or touches sensitive files."
+            summary = "This may change local project files. Continue only if the expected paths stay inside files_in_play."
+            approval_prompt = "Ask for approval first if the command widens scope, installs dependencies, changes generated authority-like files, or touches sensitive surfaces."
     else:
         tool_class = "read_only"
         user_decision = "continue"
@@ -2496,9 +4147,9 @@ def files_in_play_guardrail(root: Path, bead: BeadRecord | None, command: str = 
 
     if out_of_scope:
         user_decision = "stop"
-        summary = "The agent appears to have changed files outside the approved task. Stop and ask whether this is generated evidence, current-bead work, or a separate bead."
+        summary = "Changed paths appear outside this bead. Stop and classify each path before continuing."
         stop_if = "Stop if any changed path is outside files_in_play and is not generated Precode output."
-        approval_prompt = "Ask the user whether to narrow the change, split a follow-up bead, or explicitly approve the scope change."
+        approval_prompt = "Ask whether each path is generated evidence, current-bead work that needs explicit scope approval, follow-up bead work, or user-owned revert work."
     elif command_state:
         user_decision = str(command_state.get("user_decision") or "continue")
         summary = str(command_state.get("plain_english_summary") or "Command risk was classified.")
@@ -2528,6 +4179,204 @@ def files_in_play_guardrail(root: Path, bead: BeadRecord | None, command: str = 
             "approval_prompt": approval_prompt,
             "command_classification": command_state,
             "edit_lock": edit_lock_state,
+        },
+    }
+
+
+def git_read(args: list[str], root: Path, timeout: int = 10) -> tuple[int, str]:
+    try:
+        result = subprocess.run(
+            ["git", *args],
+            cwd=root,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return 1, str(exc)
+    output = (result.stdout or result.stderr).strip()
+    return result.returncode, output
+
+
+def detect_integration_branch(root: Path, requested: str = "") -> tuple[str, str]:
+    if requested:
+        return requested, "requested"
+    default_code, default_ref = git_read(["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], root)
+    if default_code == 0 and default_ref:
+        return default_ref.removeprefix("origin/"), "origin_head"
+    upstream_code, upstream_ref = git_read(["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"], root)
+    if upstream_code == 0 and upstream_ref:
+        return upstream_ref, "upstream"
+    return "", "not_configured"
+
+
+def owner_like_path(path: str) -> bool:
+    return (
+        path in ACTIVE_MEMORY
+        or path in {"PROJECT-CONTEXT.md", "FEATURES.md", "PRODUCT.md", "SECURITY.md", "API.md", "ARCHITECTURE.md", "DATA-MODELS.md"}
+        or path.startswith("tasks/prds/")
+        or path.startswith("tasks/reference/")
+        or path.startswith("tasks/beads/")
+        or path.startswith("docs/")
+    )
+
+
+def team_collaboration_preview(
+    root: Path,
+    todo: dict[str, Any],
+    current_bead: BeadRecord | None,
+    beads: list[BeadRecord],
+    *,
+    integration_branch: str = "",
+    github_evidence: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    warnings: list[str] = []
+    branch_code, branch = git_read(["rev-parse", "--abbrev-ref", "HEAD"], root)
+    worktree_code, worktree_path = git_read(["rev-parse", "--show-toplevel"], root)
+    integration, integration_source = detect_integration_branch(root, integration_branch)
+    changed_paths, git_warning = git_status_changed_paths(root)
+    if git_warning:
+        warnings.append(git_warning)
+
+    in_progress_beads = [bead.rel_path for bead in beads if bead.status == "in_progress"]
+    one_active = len(in_progress_beads) <= 1
+    if not one_active:
+        warnings.append("multiple in_progress beads were found; small-team work still allows only one active bead per checkout")
+    if current_bead is None:
+        warnings.append("current active bead is missing; teammate work cannot be confirmed from repo state")
+
+    branch_changed_paths: list[str] = []
+    comparison_status = "not_configured"
+    ahead = behind = None
+    if integration:
+        diff_code, diff_text = git_read(["diff", "--name-only", f"{integration}...HEAD"], root)
+        if diff_code == 0:
+            branch_changed_paths = [line for line in diff_text.splitlines() if line.strip()]
+            comparison_status = "available"
+        else:
+            comparison_status = "warning"
+            warnings.append(f"integration branch comparison unavailable for {integration}: {diff_text}")
+        counts_code, counts_text = git_read(["rev-list", "--left-right", "--count", f"{integration}...HEAD"], root)
+        if counts_code == 0 and counts_text:
+            parts = counts_text.split()
+            if len(parts) == 2:
+                behind = int(parts[0])
+                ahead = int(parts[1])
+    else:
+        warnings.append("integration branch is not configured; re-entry and merge preview are local-only")
+
+    active_files = current_bead.files_in_play if current_bead else []
+    scoped_changed_paths = sorted(set(branch_changed_paths + changed_paths))
+    overlap_with_active_scope = [
+        path
+        for path in scoped_changed_paths
+        if active_files and any(path_matches_scope(path, allowed) or path_matches_scope(allowed, path) for allowed in active_files)
+    ]
+    owner_file_impacts = [path for path in scoped_changed_paths if owner_like_path(path)]
+    conflict_preview_status = "warning" if owner_file_impacts or overlap_with_active_scope else "pass"
+    if owner_file_impacts:
+        warnings.append(f"team preview found owner-file impact candidates: {owner_file_impacts[:8]}")
+    if overlap_with_active_scope and current_bead:
+        warnings.append("team preview found changed paths that overlap the active bead files_in_play")
+
+    re_entry_risks: list[str] = []
+    if behind and behind > 0:
+        re_entry_risks.append("branch is behind the integration branch")
+    if changed_paths:
+        re_entry_risks.append("local worktree has uncommitted changes")
+    if current_bead is None:
+        re_entry_risks.append("active bead is missing")
+    if not one_active:
+        re_entry_risks.append("multiple active beads in one checkout")
+    if owner_file_impacts:
+        re_entry_risks.append("owner-file impacts need coordinator review before merge or promotion")
+    if comparison_status != "available":
+        re_entry_risks.append("integration comparison is unavailable or incomplete")
+
+    github_payload = github_evidence or {
+        "status": "not_requested",
+        "advisory_only": True,
+        "summary": "Run scripts/team-collaboration-check.py --github for optional read-only GitHub evidence aggregation.",
+    }
+    if github_payload.get("status") not in {"pass", "not_requested"}:
+        warnings.append(str(github_payload.get("summary") or "GitHub team evidence is unavailable or incomplete"))
+
+    delegation_reentry = delegation_reentry_pack(
+        bead=current_bead,
+        changed_paths=scoped_changed_paths,
+        check_results=[],
+        manual_verification="coordinator review required",
+        unresolved_risks=re_entry_risks,
+        external_status_evidence=github_payload,
+        next_human_action="Coordinator reviews delegated return evidence before continue, merge, split, block, or handoff.",
+    )
+
+    return {
+        "status": "warning" if warnings else "pass",
+        "generated_report_warning": TEAM_COLLABORATION_GENERATED_WARNING,
+        "warnings": warnings,
+        "details": {
+            "advisory_only": True,
+            "owner_protocol": "tasks/reference/TEAM-COLLABORATION-PROTOCOL.md",
+            "github_protocol": "tasks/reference/GITHUB-INTEGRATION-PROTOCOL.md",
+            "current_branch": branch if branch_code == 0 else "unknown",
+            "worktree_path": worktree_path if worktree_code == 0 else "unknown",
+            "integration_branch": integration or "not_configured",
+            "integration_branch_source": integration_source,
+            "comparison_status": comparison_status,
+            "ahead": ahead,
+            "behind": behind,
+            "current_bead": current_bead.rel_path if current_bead else "missing",
+            "current_bead_status": current_bead.status if current_bead else "missing",
+            "current_state": todo.get("current_state", "missing"),
+            "in_progress_beads": in_progress_beads,
+            "one_active_bead_per_checkout": one_active,
+            "primary_authority": current_bead.primary_authority if current_bead else "missing",
+            "active_files_in_play": active_files,
+            "local_changed_paths": changed_paths,
+            "branch_changed_paths": branch_changed_paths,
+            "owner_file_impacts": owner_file_impacts,
+            "overlap_with_active_scope": overlap_with_active_scope,
+            "conflict_preview_status": conflict_preview_status,
+            "re_entry_risks": re_entry_risks,
+            "delegation_reentry": delegation_reentry,
+            "merge_review_packet_fields": [
+                "assigned bead and branch/worktree",
+                "primary authority and files changed",
+                "checks run and results",
+                "manual verification, if needed",
+                "owner-file impacts",
+                "conflicts with integration branch",
+                "external status evidence, if requested",
+                "open questions and follow-up bead candidates",
+                "forbidden actions not taken",
+            ],
+            "assignment_packet_fields": [
+                "coordinator",
+                "product decision owner",
+                "teammate role",
+                "branch or worktree",
+                "assigned bead",
+                "primary authority",
+                "files in play",
+                "checks",
+                "stop conditions",
+                "evidence to return",
+                "approval gates",
+            ],
+            "github_evidence": github_payload,
+            "forbidden_uses": [
+                "task selection",
+                "PRD approval",
+                "bead activation",
+                "implementation acceptance",
+                "merge approval",
+                "release approval",
+                "GitHub mutation",
+                "external mutation",
+            ],
+            "next_safe_action": "Coordinator reviews this preview against shared owner files before merge, re-entry, or follow-up bead decisions.",
         },
     }
 
@@ -2576,6 +4425,45 @@ def surface_group(rel: str) -> str:
     return "doc"
 
 
+def authority_surface_class(rel: str) -> str:
+    if rel in ACTIVE_MEMORY:
+        return "active-memory"
+    if rel in SHIM_DOCS:
+        return "shim"
+    if rel.startswith("adapters/"):
+        return "adapter"
+    if rel.startswith("tasks/reference/"):
+        return "protocol"
+    if rel.startswith("tasks/prds/"):
+        return "prd"
+    if rel.startswith("tasks/beads/"):
+        return "bead"
+    if rel.startswith("tasks/templates/"):
+        return "template"
+    if rel.startswith("modes/"):
+        return "mode"
+    if rel == "logs/LOG-EVIDENCE-TAXONOMY.md":
+        return "log-reference"
+    return "owner-reference-doc"
+
+
+def authority_surface_class_summary(docs: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    grouped_paths: dict[str, list[str]] = {name: [] for name in AUTHORITY_SURFACE_CLASSES}
+    for item in docs:
+        surface_class = str(item.get("surface_class", "owner-reference-doc"))
+        grouped_paths.setdefault(surface_class, []).append(str(item.get("path", "")))
+
+    summary: dict[str, dict[str, Any]] = {}
+    for name, metadata in AUTHORITY_SURFACE_CLASSES.items():
+        paths = sorted(path for path in grouped_paths.get(name, []) if path)
+        summary[name] = {
+            **metadata,
+            "parsed_authority_contract_count": len(paths),
+            "paths": paths,
+        }
+    return summary
+
+
 def compile_authority_map(root: Path) -> dict[str, Any]:
     docs: list[dict[str, Any]] = []
     for path in gather_markdown_docs(root):
@@ -2591,6 +4479,7 @@ def compile_authority_map(root: Path) -> dict[str, Any]:
                 "anchor": extract_anchor(text),
                 "class": contract.get("class"),
                 "surface": surface_group(rel),
+                "surface_class": authority_surface_class(rel),
                 "authority": contract.get("authority"),
                 "not_authority": contract.get("not_authority"),
                 "load_when": contract.get("load_when"),
@@ -2600,6 +4489,13 @@ def compile_authority_map(root: Path) -> dict[str, Any]:
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "active_memory": ACTIVE_MEMORY,
+        "generated_is_not_authority": True,
+        "private_maintainer_surfaces_excluded": True,
+        "surface_classes": authority_surface_class_summary(docs),
+        "docs_by_surface": {
+            surface_class: [item for item in docs if item.get("surface_class") == surface_class]
+            for surface_class in sorted({str(item.get("surface_class", "owner-reference-doc")) for item in docs})
+        },
         "docs": docs,
     }
 
@@ -2632,36 +4528,8 @@ def maintained_markdown_docs(root: Path) -> list[Path]:
         path
         for path in gather_markdown_docs(root)
         if rel_path(path, root) not in {"OS-HEALTH.md", "PRECODE-HELP.md", "PROGRESS.md"}
-        and not rel_path(path, root).startswith("_maintainer/")
         and (not rel_path(path, root).startswith("logs/") or rel_path(path, root) == "logs/LOG-EVIDENCE-TAXONOMY.md")
     ]
-
-
-def maintainer_markdown_docs(root: Path) -> list[Path]:
-    return sorted(path for path in (root / "_maintainer").glob("*.md") if path.is_file())
-
-
-def maintainer_script_paths(root: Path) -> list[Path]:
-    scripts_dir = root / "_maintainer" / "scripts"
-    if not scripts_dir.is_dir():
-        return []
-    return sorted([*scripts_dir.glob("*.py"), *scripts_dir.glob("*.sh")])
-
-
-def maintainer_asset_paths(root: Path) -> list[Path]:
-    base = root / "_maintainer"
-    if not base.is_dir():
-        return []
-    assets: list[Path] = []
-    for path in base.iterdir():
-        if not path.is_file():
-            continue
-        if path.suffix.lower() in {".md", ".py", ".sh"}:
-            continue
-        if path.name.startswith("."):
-            continue
-        assets.append(path)
-    return sorted(assets)
 
 
 def workflow_paths(root: Path) -> list[Path]:
@@ -2726,7 +4594,12 @@ def git_tracked(root: Path, rel: str) -> bool:
     return bool(result and result.returncode == 0)
 
 
-def protected_evidence_outputs(root: Path, beads: list[Bead], check_results: list[dict[str, Any]], current_bead: Bead | None) -> set[str]:
+def local_hygiene_is_expected_log(rel: str) -> bool:
+    top_family = "/".join(rel.split("/")[:2])
+    return rel in LOCAL_HYGIENE_EXPECTED_LOG_FILES or top_family in LOCAL_HYGIENE_EXPECTED_LOG_FAMILIES
+
+
+def protected_evidence_outputs(root: Path, beads: list[BeadRecord], check_results: list[dict[str, Any]], current_bead: BeadRecord | None) -> set[str]:
     protected_beads: set[str] = set()
     if current_bead:
         protected_beads.add(current_bead.rel_path)
@@ -2745,9 +4618,9 @@ def protected_evidence_outputs(root: Path, beads: list[Bead], check_results: lis
 
 def local_hygiene_summary(
     root: Path,
-    beads: list[Bead],
+    beads: list[BeadRecord],
     check_results: list[dict[str, Any]],
-    current_bead: Bead | None,
+    current_bead: BeadRecord | None,
     *,
     now: datetime | None = None,
 ) -> dict[str, Any]:
@@ -2791,13 +4664,24 @@ def local_hygiene_summary(
 
     logs_dir = root / "logs"
     unexpected_logs: list[str] = []
+    protected_generated_outputs: list[dict[str, Any]] = []
     if logs_dir.is_dir():
         for path in sorted(item for item in logs_dir.rglob("*") if item.is_file()):
             rel = rel_path(path, root)
             top_family = "/".join(rel.split("/")[:2])
             if top_family in LOCAL_HYGIENE_BULKY_LOG_DIRS:
                 continue
-            if rel not in LOCAL_HYGIENE_EXPECTED_LOG_FILES:
+            if top_family in LOCAL_HYGIENE_EXPECTED_LOG_FAMILIES:
+                protected_generated_outputs.append(
+                    {
+                        "path": rel,
+                        "bytes": file_size(path),
+                        "reason": "expected protected generated evidence family",
+                        "rule": f"{top_family} is generated evidence, not cleanup clutter",
+                    }
+                )
+                continue
+            if not local_hygiene_is_expected_log(rel):
                 unexpected_logs.append(rel)
     if unexpected_logs:
         warnings.append(f"{len(unexpected_logs)} unexpected file(s) found under logs/")
@@ -2833,7 +4717,7 @@ def local_hygiene_summary(
         "retention_days": LOCAL_HYGIENE_RETENTION_DAYS,
         "advisory_only": True,
         "cleanup_modes_enabled": [],
-        "next_safe_action": "review candidates; no files are moved, deleted, archived, or compacted by Local Hygiene v1",
+        "next_safe_action": "review candidates; no files are moved, deleted, archived, or compacted by Local Hygiene v2 preview hardening",
         "bulky_log_candidates": bulky_outputs,
         "bulky_log_candidate_count": len(bulky_outputs),
         "bulky_log_candidate_bytes": sum(item["bytes"] for item in bulky_outputs),
@@ -2842,6 +4726,7 @@ def local_hygiene_summary(
         "cache_candidate_bytes": sum(item["bytes"] for item in cache_candidates),
         "protected_evidence_outputs": sorted(protected_outputs),
         "protected_bulky_outputs": protected_bulky_outputs,
+        "protected_generated_outputs": protected_generated_outputs,
         "unexpected_logs": unexpected_logs,
         "missing_referenced_outputs": sorted(set(missing_referenced_outputs)),
         "cache_observed_not_candidate": cache_observed_not_candidate,
@@ -2854,38 +4739,114 @@ def local_hygiene_summary(
 def local_hygiene_preview_from_summary(summary: dict[str, Any]) -> dict[str, Any]:
     details = summary.get("details") if isinstance(summary.get("details"), dict) else {}
     actions: list[dict[str, Any]] = []
+
+    def add_action(
+        *,
+        classification: str,
+        action: str,
+        path: str | None,
+        bytes_value: int | str = 0,
+        reason: str | None = None,
+        protection_reason: str | None = None,
+        review_reason: str | None = None,
+        rollback_note: str | None = None,
+    ) -> None:
+        actions.append(
+            {
+                "candidate_id": f"LH-{len(actions) + 1:03d}",
+                "classification": classification,
+                "action": action,
+                "path": path,
+                "bytes": bytes_value,
+                "reason": reason,
+                "mutates_now": False,
+                "approval_required": classification == "candidate",
+                "protection_reason": protection_reason,
+                "review_reason": review_reason,
+                "rollback_note": rollback_note
+                or "No file is changed by this preview. Future cleanup apply would need a fresh preview, explicit approval, and a recovery note.",
+            }
+        )
+
     for item in details.get("bulky_log_candidates") or []:
         if not isinstance(item, dict):
             continue
-        actions.append(
-            {
-                "action": "would_archive_log_output",
-                "path": item.get("path"),
-                "bytes": item.get("bytes", 0),
-                "reason": item.get("rule"),
-                "mutates_now": False,
-            }
+        add_action(
+            classification="candidate",
+            action="would_archive_log_output",
+            path=item.get("path"),
+            bytes_value=item.get("bytes", 0),
+            reason=item.get("rule"),
+            review_reason="old bulky generated output is eligible for future archive review",
+            rollback_note="Future archive apply must preserve a restore path or documented archive location before moving this file.",
         )
     for item in details.get("cache_candidates") or []:
         if not isinstance(item, dict):
             continue
-        actions.append(
-            {
-                "action": "would_delete_cache",
-                "path": item.get("path"),
-                "bytes": item.get("bytes", 0),
-                "reason": item.get("rule"),
-                "mutates_now": False,
-            }
+        add_action(
+            classification="candidate",
+            action="would_delete_cache",
+            path=item.get("path"),
+            bytes_value=item.get("bytes", 0),
+            reason=item.get("rule"),
+            review_reason="ignored or untracked cache/build output is eligible for future delete review",
+            rollback_note="Future delete apply must confirm the path is regeneratable before removal.",
         )
+    protected_bulky_paths = {
+        item.get("path")
+        for item in details.get("protected_bulky_outputs") or []
+        if isinstance(item, dict)
+    }
     for path in details.get("protected_evidence_outputs") or []:
-        actions.append(
-            {
-                "action": "protected",
-                "path": path,
-                "reason": "referenced by current or unaccepted bead evidence",
-                "mutates_now": False,
-            }
+        if path in protected_bulky_paths:
+            continue
+        add_action(
+            classification="protected",
+            action="protected",
+            path=path,
+            reason="referenced by current or unaccepted bead evidence",
+            protection_reason="referenced by current or unaccepted bead evidence",
+        )
+    for item in details.get("protected_bulky_outputs") or []:
+        if not isinstance(item, dict):
+            continue
+        add_action(
+            classification="protected",
+            action="protected",
+            path=item.get("path"),
+            bytes_value=item.get("bytes", 0),
+            reason=item.get("rule"),
+            protection_reason=item.get("reason") or "protected bulky output",
+        )
+    for item in details.get("protected_generated_outputs") or []:
+        if not isinstance(item, dict):
+            continue
+        add_action(
+            classification="protected",
+            action="protected",
+            path=item.get("path"),
+            bytes_value=item.get("bytes", 0),
+            reason=item.get("rule"),
+            protection_reason=item.get("reason") or "protected generated evidence",
+        )
+    for path in details.get("unexpected_logs") or []:
+        add_action(
+            classification="unexpected_review",
+            action="review_unexpected_log",
+            path=path,
+            reason="unexpected file under logs/",
+            review_reason="unexpected logs files need human review before any cleanup policy applies",
+        )
+    for item in details.get("cache_observed_not_candidate") or []:
+        if not isinstance(item, dict):
+            continue
+        add_action(
+            classification="not_candidate",
+            action="not_candidate",
+            path=item.get("path"),
+            bytes_value=item.get("bytes", 0),
+            reason=item.get("rule"),
+            protection_reason=item.get("reason") or "not proven ignored or untracked",
         )
 
     return {
@@ -2897,7 +4858,9 @@ def local_hygiene_preview_from_summary(summary: dict[str, Any]) -> dict[str, Any
         "summary": {
             "would_archive_log_output": sum(1 for action in actions if action.get("action") == "would_archive_log_output"),
             "would_delete_cache": sum(1 for action in actions if action.get("action") == "would_delete_cache"),
-            "protected": sum(1 for action in actions if action.get("action") == "protected"),
+            "protected": sum(1 for action in actions if action.get("classification") == "protected"),
+            "unexpected_review": sum(1 for action in actions if action.get("classification") == "unexpected_review"),
+            "not_candidate": sum(1 for action in actions if action.get("classification") == "not_candidate"),
             "candidate_bytes": int(details.get("bulky_log_candidate_bytes") or 0) + int(details.get("cache_candidate_bytes") or 0),
         },
         "actions": actions,
@@ -2916,18 +4879,23 @@ def render_local_hygiene_preview_markdown(preview: dict[str, Any]) -> str:
             "| "
             + " | ".join(
                 [
+                    str(action.get("candidate_id") or "missing"),
+                    str(action.get("classification") or "missing"),
                     str(action.get("action") or "missing"),
                     f"`{action.get('path') or 'missing'}`",
                     str(action.get("bytes", "")),
+                    str(action.get("approval_required", "")),
                     str(action.get("reason") or "").replace("|", "\\|"),
+                    str(action.get("protection_reason") or action.get("review_reason") or "").replace("|", "\\|"),
+                    str(action.get("rollback_note") or "").replace("|", "\\|"),
                 ]
             )
             + " |"
         )
     table = "\n".join(
         [
-            "| Action | Path | Bytes | Reason |",
-            "| --- | --- | --- | --- |",
+            "| Candidate ID | Classification | Action | Path | Bytes | Approval required | Reason | Protection or review reason | Rollback note |",
+            "| --- | --- | --- | --- | ---: | --- | --- | --- | --- |",
             *rows,
         ]
     ) if rows else "- No local hygiene actions would be taken."
@@ -2956,6 +4924,8 @@ Generated at: `{preview.get('generated_at')}`
 - Would archive log outputs: {summary.get('would_archive_log_output', 0)}
 - Would delete caches: {summary.get('would_delete_cache', 0)}
 - Protected evidence entries: {summary.get('protected', 0)}
+- Unexpected review entries: {summary.get('unexpected_review', 0)}
+- Not-candidate entries: {summary.get('not_candidate', 0)}
 - Candidate bytes: {summary.get('candidate_bytes', 0)}
 - Next safe action: {preview.get('next_safe_action', 'review candidates only')}
 
@@ -3017,8 +4987,6 @@ def inventory_family_covered(rel: str, inventory_text: str) -> bool:
         ("modes/", "`modes/*.md`"),
         ("memory/cards/", "`memory/cards/*.md`"),
         (".github/workflows/", "`.github/workflows/*.yml`"),
-        ("_maintainer/scripts/", "`_maintainer/scripts/"),
-        ("_maintainer/", "`_maintainer/"),
     ]
     return any(rel.startswith(prefix) and token in inventory_text for prefix, token in family_tokens)
 
@@ -3026,9 +4994,7 @@ def inventory_family_covered(rel: str, inventory_text: str) -> bool:
 def compile_file_inventory(root: Path) -> dict[str, Any]:
     warnings: list[str] = []
     package_inventory_rel = "docs/PRECODE-PACKAGE-FILE-INVENTORY.md"
-    maintainer_inventory_rel = "_maintainer/PRECODE-MAINTAINER-FILE-INVENTORY.md"
     package_inventory_text = read_text(root / package_inventory_rel)
-    maintainer_inventory_text = read_text(root / maintainer_inventory_rel)
 
     docs: list[dict[str, Any]] = []
     for path in maintained_markdown_docs(root):
@@ -3042,8 +5008,6 @@ def compile_file_inventory(root: Path) -> dict[str, Any]:
             warnings.append(f"{rel} is missing version metadata")
         if package_inventory_text and not inventory_family_covered(rel, package_inventory_text):
             warnings.append(f"{rel} is not referenced in {package_inventory_rel}")
-        if maintainer_inventory_text and not inventory_family_covered(rel, maintainer_inventory_text):
-            warnings.append(f"{rel} is not referenced in {maintainer_inventory_rel}")
         docs.append(
             {
                 "path": rel,
@@ -3066,52 +5030,7 @@ def compile_file_inventory(root: Path) -> dict[str, Any]:
             warnings.append(f"{rel} is missing script version header metadata")
         if package_inventory_text and not inventory_family_covered(rel, package_inventory_text):
             warnings.append(f"{rel} is not referenced in {package_inventory_rel}")
-        if maintainer_inventory_text and not inventory_family_covered(rel, maintainer_inventory_text):
-            warnings.append(f"{rel} is not referenced in {maintainer_inventory_rel}")
         scripts.append({"path": rel, "family": "script", **header})
-
-    maintainer_docs: list[dict[str, Any]] = []
-    for path in maintainer_markdown_docs(root):
-        rel = rel_path(path, root)
-        text = read_text(path)
-        contract = extract_contract_values(text)
-        metadata = document_version_metadata(text)
-        if not contract:
-            warnings.append(f"{rel} is missing an authority contract")
-        if not metadata.get("version") or not metadata.get("last_updated"):
-            warnings.append(f"{rel} is missing version metadata")
-        if maintainer_inventory_text and not inventory_family_covered(rel, maintainer_inventory_text):
-            warnings.append(f"{rel} is not referenced in {maintainer_inventory_rel}")
-        maintainer_docs.append(
-            {
-                "path": rel,
-                "family": "maintainer-doc",
-                "title": heading_title(text),
-                "anchor": extract_anchor(text),
-                "class": contract.get("class"),
-                "authority": contract.get("authority"),
-                "load_when": contract.get("load_when"),
-                "version": metadata.get("version"),
-                "last_updated": metadata.get("last_updated"),
-            }
-        )
-
-    maintainer_scripts: list[dict[str, Any]] = []
-    for path in maintainer_script_paths(root):
-        rel = rel_path(path, root)
-        header = script_header(path)
-        if not header.get("version") or not header.get("last_updated") or header.get("owner") != "PrecodeOS":
-            warnings.append(f"{rel} is missing script version header metadata")
-        if maintainer_inventory_text and not inventory_family_covered(rel, maintainer_inventory_text):
-            warnings.append(f"{rel} is not referenced in {maintainer_inventory_rel}")
-        maintainer_scripts.append({"path": rel, "family": "maintainer-script", **header})
-
-    maintainer_assets: list[dict[str, Any]] = []
-    for path in maintainer_asset_paths(root):
-        rel = rel_path(path, root)
-        if maintainer_inventory_text and not inventory_family_covered(rel, maintainer_inventory_text):
-            warnings.append(f"{rel} is not referenced in {maintainer_inventory_rel}")
-        maintainer_assets.append({"path": rel, "family": "maintainer-asset", "bytes": file_size(path)})
 
     workflows: list[dict[str, Any]] = []
     for path in workflow_paths(root):
@@ -3121,8 +5040,6 @@ def compile_file_inventory(root: Path) -> dict[str, Any]:
             warnings.append(f"{rel} is missing workflow version header metadata")
         if package_inventory_text and not inventory_family_covered(rel, package_inventory_text):
             warnings.append(f"{rel} is not referenced in {package_inventory_rel}")
-        if maintainer_inventory_text and not inventory_family_covered(rel, maintainer_inventory_text):
-            warnings.append(f"{rel} is not referenced in {maintainer_inventory_rel}")
         workflows.append({"path": rel, "family": "workflow", **header})
 
     docs_html: list[dict[str, Any]] = []
@@ -3130,8 +5047,6 @@ def compile_file_inventory(root: Path) -> dict[str, Any]:
         rel = rel_path(path, root)
         if package_inventory_text and not inventory_family_covered(rel, package_inventory_text):
             warnings.append(f"{rel} is not referenced in {package_inventory_rel}")
-        if maintainer_inventory_text and not inventory_family_covered(rel, maintainer_inventory_text):
-            warnings.append(f"{rel} is not referenced in {maintainer_inventory_rel}")
         docs_html.append({"path": rel, "family": "generated-docs-html", "bytes": file_size(path)})
 
     generated: list[dict[str, Any]] = []
@@ -3155,7 +5070,7 @@ def compile_file_inventory(root: Path) -> dict[str, Any]:
 
     family_counts = Counter(
         item.get("family", "unknown")
-        for item in [*docs, *scripts, *maintainer_docs, *maintainer_scripts, *maintainer_assets, *workflows, *docs_html, *generated]
+        for item in [*docs, *scripts, *workflows, *docs_html, *generated]
         if isinstance(item, dict)
     )
 
@@ -3165,15 +5080,11 @@ def compile_file_inventory(root: Path) -> dict[str, Any]:
         "warnings": warnings,
         "active_memory": ACTIVE_MEMORY,
         "package_inventory": package_inventory_rel,
-        "maintainer_inventory": maintainer_inventory_rel,
         "canonical_inventory": package_inventory_rel,
         "generated_is_not_authority": True,
         "counts": {
             "docs": len(docs),
             "scripts": len(scripts),
-            "maintainer_docs": len(maintainer_docs),
-            "maintainer_scripts": len(maintainer_scripts),
-            "maintainer_assets": len(maintainer_assets),
             "workflows": len(workflows),
             "docs_html": len(docs_html),
             "generated_outputs": len(generated),
@@ -3181,9 +5092,6 @@ def compile_file_inventory(root: Path) -> dict[str, Any]:
         },
         "docs": docs,
         "scripts": scripts,
-        "maintainer_docs": maintainer_docs,
-        "maintainer_scripts": maintainer_scripts,
-        "maintainer_assets": maintainer_assets,
         "workflows": workflows,
         "docs_html": docs_html,
         "generated_outputs": generated,
@@ -3482,13 +5390,73 @@ def section_excerpt(text: str, heading: str) -> str:
     return match.group(1).strip() if match else ""
 
 
+def compact_memory_text(value: Any, limit: int = 360) -> str:
+    return " ".join(str(value or "").split())[:limit]
+
+
+def memory_status_notes(card: dict[str, Any]) -> list[str]:
+    notes: list[str] = []
+    confidence = str(card.get("confidence") or "")
+    freshness = str(card.get("freshness") or "")
+    status = str(card.get("status") or "")
+    owner = str(card.get("authority_owner_if_promoted") or "none")
+    if confidence == "low":
+        notes.append("low-confidence memory; use only as a weak signal")
+    if freshness in {"stale", "superseded"}:
+        notes.append(f"{freshness} memory; verify against current owner files before reuse")
+    if status == "archived":
+        notes.append("archived memory; do not use as current guidance without renewed review")
+    if status == "superseded":
+        notes.append("superseded memory; prefer the newer owner file or replacement card")
+    if status == "needs_promotion":
+        if owner and owner.lower() not in FRONTMATTER_EMPTY_MARKERS:
+            notes.append(f"needs promotion review before it becomes authority; proposed owner: {owner}")
+        else:
+            notes.append("needs promotion review but has no authority owner")
+    if card.get("category") == "project_glossary":
+        notes.append("project glossary memory is evidence only; verify against current owner files before naming work")
+    return notes
+
+
+def memory_citation(card: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "path": card.get("path") or "missing",
+        "title": card.get("title") or "missing",
+        "category": card.get("category") or "missing",
+        "freshness": card.get("freshness") or "missing",
+        "status": card.get("status") or "missing",
+        "source_pointers": card.get("source_pointers") or [],
+        "authority_owner_if_promoted": card.get("authority_owner_if_promoted") or "none",
+        "glossary_excerpt": card.get("glossary_excerpt") or "",
+    }
+
+
+def memory_search_text(card: dict[str, Any]) -> str:
+    fields = [
+        card.get("path"),
+        card.get("title"),
+        card.get("memory_space"),
+        card.get("category"),
+        card.get("freshness"),
+        card.get("status"),
+        card.get("summary"),
+        card.get("glossary_excerpt"),
+        card.get("authority_owner_if_promoted"),
+        " ".join(card.get("topics") or []),
+        " ".join(card.get("source_pointers") or []),
+    ]
+    return " ".join(str(field or "") for field in fields).lower()
+
+
 def memory_summary(root: Path) -> dict[str, Any]:
     warnings: list[str] = []
     cards: list[dict[str, Any]] = []
     by_category: Counter[str] = Counter()
     by_freshness: Counter[str] = Counter()
+    by_space: Counter[str] = Counter()
     promotion_needed: list[str] = []
     stale_or_superseded: list[str] = []
+    oversized_cards: list[str] = []
     glossary_terms: list[dict[str, Any]] = []
 
     for path in memory_card_paths(root):
@@ -3502,8 +5470,13 @@ def memory_summary(root: Path) -> dict[str, Any]:
         status = str(meta.get("status") or "").strip()
         sources = normalize_list(meta.get("source_pointers") if isinstance(meta.get("source_pointers"), list) else [meta.get("source_pointers")])
         topics = normalize_list(meta.get("topics") if isinstance(meta.get("topics"), list) else [meta.get("topics")])
-        summary_text = section_excerpt(text, "Summary")
+        memory_space = str(meta.get("memory_space") or meta.get("space") or "default").strip() or "default"
+        summary_text = compact_memory_text(section_excerpt(text, "Summary"), 480)
         glossary_text = section_excerpt(text, "Project Glossary") or section_excerpt(text, "Glossary Terms") or section_excerpt(text, "Domain Terms")
+        glossary_excerpt = compact_memory_text(glossary_text, 480)
+        char_count = len(text)
+        line_count = len(text.splitlines())
+        estimated_tokens = max(1, char_count // 4) if char_count else 0
 
         if category not in MEMORY_CATEGORIES:
             warnings.append(f"{rel} has missing or unsupported category")
@@ -3523,12 +5496,23 @@ def memory_summary(root: Path) -> dict[str, Any]:
                 warnings.append(f"{rel} is a project_glossary card with no glossary terms section")
             if not topics and not glossary_text:
                 warnings.append(f"{rel} is a project_glossary card with no topics or glossary terms")
+            if not sources:
+                warnings.append(f"{rel} is a project_glossary card with no source pointers for its terms")
+            example_markers = ("example", "ui", "code", "test", "docs", "support", "user language")
+            if glossary_text and not any(marker in normalized_glossary for marker in example_markers):
+                warnings.append(f"{rel} is a project_glossary card with no visible UI/code/test/docs/support/user-language examples")
+            owner = str(meta.get("authority_owner_if_promoted") or "").strip()
+            if status == "needs_promotion" and (not owner or owner.lower() in FRONTMATTER_EMPTY_MARKERS):
+                warnings.append(f"{rel} is a project_glossary card needing promotion but has no authority owner")
 
         lower_text = text.lower()
         if any(term in lower_text for term in MEMORY_SECRET_TERMS):
             warnings.append(f"{rel} may contain secret-bearing language; review before sharing or exporting")
         if any(term in lower_text for term in MEMORY_AUTHORITY_TERMS):
             warnings.append(f"{rel} may be acting like authority or active task instructions")
+        if char_count > MEMORY_CARD_CONTEXT_WARNING_CHARS:
+            oversized_cards.append(rel)
+            warnings.append(f"{rel} is large enough to risk context-window waste; prefer selective recall over whole-card loading")
         if status == "needs_promotion":
             owner = str(meta.get("authority_owner_if_promoted") or "").strip()
             if not owner or owner.lower() in FRONTMATTER_EMPTY_MARKERS:
@@ -3545,8 +5529,9 @@ def memory_summary(root: Path) -> dict[str, Any]:
                     "status": status or "missing",
                     "topics": topics,
                     "authority_owner_if_promoted": str(meta.get("authority_owner_if_promoted") or "none"),
-                    "summary": " ".join(summary_text.split())[:240],
-                    "glossary_excerpt": " ".join(glossary_text.split())[:360],
+                    "summary": compact_memory_text(summary_text, 240),
+                    "glossary_excerpt": compact_memory_text(glossary_text, 360),
+                    "warnings": [],
                 }
             )
 
@@ -3554,100 +5539,60 @@ def memory_summary(root: Path) -> dict[str, Any]:
             by_category[category] += 1
         if freshness:
             by_freshness[freshness] += 1
+        if memory_space:
+            by_space[memory_space] += 1
 
-        cards.append(
-            {
-                "path": rel,
-                "title": title,
-                "category": category or "missing",
-                "confidence": confidence or "missing",
-                "freshness": freshness or "missing",
-                "status": status or "missing",
-                "related_bead": str(meta.get("related_bead") or "none"),
-                "related_prd": str(meta.get("related_prd") or "none"),
-                "authority_owner_if_promoted": str(meta.get("authority_owner_if_promoted") or "none"),
-                "source_pointers": sources,
-                "topics": topics,
-                "summary": " ".join(summary_text.split())[:240],
-            }
-        )
+        card = {
+            "path": rel,
+            "title": title,
+            "memory_space": memory_space,
+            "category": category or "missing",
+            "confidence": confidence or "missing",
+            "freshness": freshness or "missing",
+            "status": status or "missing",
+            "related_bead": str(meta.get("related_bead") or "none"),
+            "related_prd": str(meta.get("related_prd") or "none"),
+            "authority_owner_if_promoted": str(meta.get("authority_owner_if_promoted") or "none"),
+            "source_pointers": sources,
+            "topics": topics,
+            "summary": compact_memory_text(summary_text, 240),
+            "export_summary": summary_text,
+            "glossary_excerpt": glossary_excerpt,
+            "line_count": line_count,
+            "char_count": char_count,
+            "estimated_tokens": estimated_tokens,
+        }
+        card["warnings"] = memory_status_notes(card)
+        card["citation"] = memory_citation(card)
+        card["search_text"] = memory_search_text(card)
+        cards.append(card)
 
     details = {
         "cards": cards,
         "card_count": len(cards),
         "by_category": dict(sorted(by_category.items())),
         "by_freshness": dict(sorted(by_freshness.items())),
+        "by_space": dict(sorted(by_space.items())),
         "glossary_terms": glossary_terms,
+        "current_cards": [card for card in cards if card.get("freshness") in {"current", "watch"} and card.get("status") == "reviewed"],
+        "promotion_needed_cards": [card for card in cards if card.get("status") == "needs_promotion"],
+        "stale_or_superseded_cards": [
+            card for card in cards if card.get("freshness") in {"stale", "superseded"} or card.get("status") in {"superseded", "archived"}
+        ],
+        "low_confidence_cards": [card for card in cards if card.get("confidence") == "low"],
         "promotion_needed": promotion_needed,
         "stale_or_superseded": stale_or_superseded,
-        "next_human_review_prompt": "Search reviewed memory for relevant lessons, then return to active memory and the active bead before acting.",
+        "token_budget": {
+            "context_warning_chars_per_card": MEMORY_CARD_CONTEXT_WARNING_CHARS,
+            "index_warning_card_count": MEMORY_INDEX_CONTEXT_WARNING_CARDS,
+            "oversized_cards": oversized_cards,
+            "card_count_warning": len(cards) > MEMORY_INDEX_CONTEXT_WARNING_CARDS,
+            "guidance": "Use selective recall and citations instead of loading whole memory files when cards or indexes grow large.",
+        },
+        "next_human_review_prompt": "Search reviewed memory for relevant lessons, then return to active memory and the active bead before acting. If a lesson may need promotion, run Memory Promotion Review before any card write or owner-file edit.",
+        "safe_usage_prompt": "Search reviewed memory, recall concise cited snippets, treat the result as evidence only, then verify against active memory, the active bead, and the owner file before recommending action. Say whether useful results should stay reviewed memory, become a proposed memory card, or be promoted to DECISIONS.md, a PRD, a protocol, an approved bead, or another owner file; do not promote anything without approval.",
     }
-    return {"status": "warning" if warnings else "pass", "warnings": warnings, "details": details}
-
-
-def render_memory_index_markdown(memory: dict[str, Any]) -> str:
-    details = memory.get("details") if isinstance(memory.get("details"), dict) else {}
-    cards = details.get("cards") if isinstance(details.get("cards"), list) else []
-    warnings = memory.get("warnings") if isinstance(memory.get("warnings"), list) else []
-    rows: list[str] = []
-    for card in cards:
-        if not isinstance(card, dict):
-            continue
-        rows.append(
-            "| "
-            + " | ".join(
-                [
-                    f"`{card.get('path', 'missing')}`",
-                    str(card.get("category") or "missing"),
-                    str(card.get("freshness") or "missing"),
-                    str(card.get("status") or "missing"),
-                    str(card.get("summary") or "").replace("|", "\\|") or "missing",
-                ]
-            )
-            + " |"
-        )
-    table = "\n".join(
-        [
-            "| Card | Category | Freshness | Status | Summary |",
-            "| --- | --- | --- | --- | --- |",
-            *rows,
-        ]
-    ) if rows else "- No reviewed memory cards found."
-
-    return f"""# PrecodeOS -- Memory Index
-<!-- ANCHOR: memory-index -->
-
-> AUTHORITY: Generated index of reviewed Precode filesystem memory cards.
-> NOT_AUTHORITY: Active memory, task selection, product decisions, feature requirements, implementation plans, route structure, schema definitions, bead state, or generated progress state.
-> LOAD_WHEN: Searching or auditing reviewed memory; never as active session memory or a task plan.
-> CLASS: generated
->
-> Generated from reviewed memory cards and `scripts/update-memory-index.py` or `scripts/os-health.py`.
-> Do not use this file as active memory.
-> Working memory lives in `AGENT.md`, `DECISIONS.md`, and `tasks/todo.md`.
-
-Generated at: `{datetime.now(timezone.utc).isoformat()}`
-
-## Reading Rule
-
-Use this index to find reviewed memory cards. Before acting, return to active memory, the active bead, and the primary authority file.
-
-## Summary
-
-- Status: {memory.get('status', 'missing')}
-- Reviewed memory cards: {details.get('card_count', 0)}
-- Project glossary cards: {len(details.get('glossary_terms') or [])}
-- Promotion-needed cards: {len(details.get('promotion_needed') or [])}
-- Stale or superseded cards: {len(details.get('stale_or_superseded') or [])}
-
-## Cards
-
-{table}
-
-## Warnings
-
-{chr(10).join(f"- {warning}" for warning in warnings) if warnings else "- No first-pass memory warnings."}
-"""
+    return {"status": "warning" if warnings else "pass", "generated_report_warning": MEMORY_GENERATED_WARNING, "warnings": warnings, "details": details}
 
 
 def compile_state(root: Path, command: str = "", edit_lock: bool = False) -> dict[str, Any]:
@@ -3746,10 +5691,14 @@ def compile_state(root: Path, command: str = "", edit_lock: bool = False) -> dic
         current_checks,
         events,
         promotion_state,
+        changed,
     )
     current_bead_depth = bead_depth_quality(current_bead)
+    current_task_suitability = task_suitability_quality(current_bead)
     current_files_in_play_guardrail = files_in_play_guardrail(root, current_bead, command=command, edit_lock=edit_lock)
     current_run_contract = run_contract_quality(current_bead, check_results)
+    current_accessibility_advisory_gate = accessibility_advisory_gate_quality(current_bead)
+    current_stable_fix_eligibility = stable_fix_eligibility(current_bead, current_checks)
     current_next_step = next_step_guidance(
         root,
         todo,
@@ -3761,11 +5710,34 @@ def compile_state(root: Path, command: str = "", edit_lock: bool = False) -> dic
         current_files_in_play_guardrail,
         current_run_contract,
         current_goal_frame,
+        current_stable_fix_eligibility,
     )
     current_pattern_guidance = system_design_pattern_guidance(root, todo, current_bead, beads)
     current_memory = memory_summary(root)
     current_file_inventory = compile_file_inventory(root)
     current_local_hygiene = local_hygiene_summary(root, beads, check_results, current_bead)
+    current_work_graph = compile_work_graph(
+        root,
+        todo,
+        current_bead,
+        beads,
+        bead_map,
+        check_results,
+        transition_rows,
+        readiness_by_bead,
+        promotion_state,
+    )
+    current_build_attribution = build_attribution_ledger(root, beads)
+    current_team_collaboration = team_collaboration_preview(root, todo, current_bead, beads)
+    current_session_friction_review = session_friction_review(
+        root,
+        tool_rows,
+        check_results,
+        loop_rows,
+        current_tool_execution,
+        current_completion_handoff,
+        current_memory,
+    )
 
     loop_metrics = {
         "events": len(events),
@@ -3782,7 +5754,7 @@ def compile_state(root: Path, command: str = "", edit_lock: bool = False) -> dic
         "spend": spend_summary(spend_rows),
     }
 
-    return {
+    payload = {
         "generated_at": now,
         "app_dir": APP_DIR,
         "active_memory": ACTIVE_MEMORY,
@@ -3833,12 +5805,19 @@ def compile_state(root: Path, command: str = "", edit_lock: bool = False) -> dic
         "completion_handoff": current_completion_handoff,
         "next_step": current_next_step,
         "bead_depth": current_bead_depth,
+        "task_suitability": current_task_suitability,
         "files_in_play_guardrail": current_files_in_play_guardrail,
         "run_contract": current_run_contract,
+        "accessibility_advisory_gate": current_accessibility_advisory_gate,
+        "stable_fix_eligibility": current_stable_fix_eligibility,
         "pattern_guidance": current_pattern_guidance,
         "memory": current_memory,
         "file_inventory": current_file_inventory,
         "local_hygiene": current_local_hygiene,
+        "work_graph": current_work_graph,
+        "build_attribution": current_build_attribution,
+        "team_collaboration": current_team_collaboration,
+        "session_friction_review": current_session_friction_review,
         "readiness": {
             "generated_at": now,
             "current_bead": current_rel,
@@ -3850,458 +5829,5 @@ def compile_state(root: Path, command: str = "", edit_lock: bool = False) -> dic
         "shim_index": compile_shim_index(root),
         "events": events,
     }
-
-
-def write_json(path: Path, payload: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-
-
-def render_simple_yaml(value: Any, indent: int = 0) -> str:
-    pad = " " * indent
-    if isinstance(value, dict):
-        lines: list[str] = []
-        for key, item in value.items():
-            if isinstance(item, (dict, list)):
-                lines.append(f"{pad}{key}:")
-                lines.append(render_simple_yaml(item, indent + 2))
-            else:
-                lines.append(f"{pad}{key}: {json.dumps(item)}")
-        return "\n".join(lines)
-    if isinstance(value, list):
-        if not value:
-            return f"{pad}[]"
-        lines = []
-        for item in value:
-            if isinstance(item, (dict, list)):
-                lines.append(f"{pad}-")
-                lines.append(render_simple_yaml(item, indent + 2))
-            else:
-                lines.append(f"{pad}- {json.dumps(item)}")
-        return "\n".join(lines)
-    return f"{pad}{json.dumps(value)}"
-
-
-def write_yaml(path: Path, payload: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(render_simple_yaml(payload) + "\n", encoding="utf-8")
-
-
-def write_events_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as handle:
-        for row in rows:
-            handle.write(json.dumps(row, separators=(",", ":")) + "\n")
-
-
-def render_handoff_packet(payload: dict[str, Any]) -> str:
-    completion = payload.get("completion_handoff") or {}
-    details = completion.get("details") or {}
-    packet = details.get("handoff_packet") or {}
-    warnings = completion.get("warnings") or []
-
-    def item(name: str) -> str:
-        return str(packet.get(name) or "not recorded")
-
-    return f"""# PrecodeOS -- Handoff Packet
-<!-- ANCHOR: handoff-packet -->
-
-> AUTHORITY: Generated handoff orientation snapshot for the current PrecodeOS session.
-> NOT_AUTHORITY: Active memory, task selection, product decisions, review acceptance, transition approval, implementation plans, or external mutations.
-> LOAD_WHEN: Preparing an agent handoff or reviewing completion state; never as active session memory.
-> CLASS: generated
->
-> Generated from `scripts/os_compiler.py`.
-> Generated by PrecodeOS, created by Dan Sears / Recode.
-> Do not use this file as active memory.
-> Working memory lives in `AGENT.md`, `DECISIONS.md`, and `tasks/todo.md`.
-
-Generated at: `{payload.get('generated_at')}`
-
-## Context Pack
-
-- Active bead: `{item('active bead')}`
-- State: `{item('state')}`
-- Primary authority: `{item('primary authority')}`
-- Next safe action: {item('next safe action')}
-- Generated-report warning: {item('generated-report warning')}
-
-## Done When
-
-{item('done-when')}
-
-## Files In Play
-
-{item('files in play')}
-
-## Out Of Scope
-
-{item('out of scope')}
-
-## Checks
-
-{item('checks')}
-
-## Allowed Actions
-
-{item('allowed actions')}
-
-## Proof Needed
-
-{item('proof needed')}
-
-## Stop Conditions
-
-{item('stop conditions')}
-
-## Open Questions
-
-{item('open questions')}
-
-## Latest Evidence
-
-{item('latest evidence')}
-
-## Blockers
-
-{item('blockers')}
-
-## Completion Warnings
-
-{chr(10).join(f"- {warning}" for warning in warnings) if warnings else "- No first-pass completion or handoff warnings."}
-"""
-
-
-def render_precode_help(payload: dict[str, Any]) -> str:
-    next_step = payload.get("next_step") or {}
-    next_details = next_step.get("details") or {}
-    depth = payload.get("bead_depth") or {}
-    depth_details = depth.get("details") or {}
-    guardrail = payload.get("files_in_play_guardrail") or {}
-    guardrail_details = guardrail.get("details") or {}
-    run_contract = payload.get("run_contract") or {}
-    run_details = run_contract.get("details") or {}
-    goal_frame = payload.get("goal_frame") or {}
-    goal_details = goal_frame.get("details") or {}
-    current_goal = goal_details.get("current") or {}
-    blockers = next_details.get("blockers") or []
-    load_plan = next_details.get("load_plan") or {}
-    context_footprint = next_details.get("context_footprint") or {}
-
-    return f"""# Precode Help
-<!-- ANCHOR: precode-help -->
-
-> AUTHORITY: Generated next-step guidance for the current PrecodeOS workspace.
-> NOT_AUTHORITY: Active memory, task selection authority, product decisions, implementation plans, review acceptance, bead transition approval, or command approval.
-> LOAD_WHEN: A user wants a quick generated hint about what Precode expects next; never as active session memory.
-> CLASS: generated
->
-> Generated from `scripts/os_compiler.py`.
-> Generated by PrecodeOS, created by Dan Sears / Recode.
-> Do not use this file as active memory.
-> Working memory lives in `AGENT.md`, `DECISIONS.md`, and `tasks/todo.md`.
-
-Generated at: `{payload.get('generated_at')}`
-
-## Next Step
-
-- What to do now: {next_details.get('plain_english_summary', next_details.get('recommended_action', 'repair active state before continuing'))}
-- User decision: `{next_details.get('user_decision', 'repair state')}`
-- Active bead: `{next_details.get('current_bead', 'missing')}`
-- State: `{next_details.get('current_bead_status', 'missing')}`
-- Recommended action: {next_details.get('recommended_action', 'repair active state before continuing')}
-- Action category: `{next_details.get('action_category', 'unknown')}`
-- Single next protocol: `{next_details.get('single_next_protocol', 'not recorded')}`
-- Why not more context: {next_details.get('why_not_more_context', 'Load only what the active bead proves is needed.')}
-- Stop if: {next_details.get('stop_if', 'stop if workflow, scope, evidence, or approval is unclear')}
-- Approval prompt: {next_details.get('approval_prompt', 'No approval prompt compiled.')}
-- Needs review: {next_details.get('needs_review', False)}
-- Needs transition approval: {next_details.get('needs_transition', False)}
-- Next bead: `{next_details.get('next_bead', 'not recorded')}`
-
-## Load Plan
-
-- Router owner: `{load_plan.get('router_owner', 'scripts/next-step.py')}`
-- Required first: `{', '.join(load_plan.get('required_first') or [])}`
-- Then load: `{', '.join(load_plan.get('then_load') or [])}`
-- Single next protocol: `{load_plan.get('single_next_protocol', 'not recorded')}`
-- Why not more context: {load_plan.get('why_not_more_context', 'Load only what the active bead proves is needed.')}
-
-## Context Footprint
-
-- Active memory: `{', '.join(context_footprint.get('active_memory') or [])}`
-- Active bead: `{context_footprint.get('active_bead', 'missing')}`
-- Primary authority: `{context_footprint.get('primary_authority', 'missing')}`
-- Required context: `{', '.join(context_footprint.get('required_context') or [])}`
-- Conditional references: `{', '.join(context_footprint.get('conditional_references') or []) or 'none'}`
-- Generated reports touched: `{', '.join(context_footprint.get('generated_reports_touched') or [])}`
-- Approx document lines: `{context_footprint.get('approx_document_lines', 'unknown')}`
-- Budget rule: {context_footprint.get('budget_rule', 'Prepare a checkpoint, compaction, restart, or handoff around 80% context usage.')}
-
-## Goal Frame
-
-- Status: {current_goal.get('status', 'none')}
-- Owner file: `{current_goal.get('path', 'not recorded')}`
-- Horizon: `{current_goal.get('horizon', 'not recorded')}`
-- Workflow guidance: `{current_goal.get('workflow_guidance', 'not recorded')}`
-- Goal: {current_goal.get('goal', 'not recorded')}
-- Reaffirmation trigger: {current_goal.get('reaffirmation_trigger', 'not recorded')}
-- Advisory warning: {next_details.get('goal_frame_advisory', 'Goal Frames are advisory only.')}
-
-{chr(10).join(f"- Warning: {warning}" for warning in (goal_frame.get('warnings') or [])) if goal_frame.get('warnings') else "- No Goal Frame warnings."}
-
-## Blockers
-
-{chr(10).join(f"- {blocker}" for blocker in blockers) if blockers else "- No compiled next-step blockers."}
-
-## Adaptive Depth
-
-- Status: {depth.get('status', 'missing')}
-- Complexity: `{depth_details.get('complexity', 'unspecified')}`
-- Required planning depth: `{depth_details.get('required_planning_depth', 'unspecified')}`
-- Autonomy level: `{depth_details.get('autonomy_level', 'unspecified')}`
-- User decision: `{depth_details.get('user_decision', 'continue')}`
-- Why this matters: {depth_details.get('why_this_matters', 'Adaptive depth keeps planning proportional to risk.')}
-- Stop if: {depth_details.get('stop_if', 'Stop if risk and planning depth do not match.')}
-
-{chr(10).join(f"- Warning: {warning}" for warning in (depth.get('warnings') or [])) if depth.get('warnings') else "- No adaptive-depth warnings."}
-
-## Files In Play Guardrail
-
-- Status: {guardrail.get('status', 'missing')}
-- Git status available: {guardrail_details.get('git_status_available', False)}
-- Changed paths: {len(guardrail_details.get('changed_paths') or [])}
-- Out-of-scope paths: {len(guardrail_details.get('out_of_scope_paths') or [])}
-- User decision: `{guardrail_details.get('user_decision', 'continue')}`
-- Why this matters: {guardrail_details.get('why_this_matters', 'Files in play keep edits inside the approved bead.')}
-- Stop if: {guardrail_details.get('stop_if', 'Stop if changed paths are outside files_in_play.')}
-
-{chr(10).join(f"- Warning: {warning}" for warning in (guardrail.get('warnings') or [])) if guardrail.get('warnings') else "- No files-in-play guardrail warnings."}
-
-## Run Contract
-
-- Status: {run_contract.get('status', 'missing')}
-- Present: {run_details.get('present', False)}
-- Required: {run_details.get('required', False)}
-- User decision: `{run_details.get('user_decision', 'continue')}`
-- Why this matters: {run_details.get('why_this_matters', 'Run contracts clarify allowed actions and proof needed when risk rises.')}
-- Stop if: {run_details.get('stop_if', 'Stop if allowed actions, proof needed, approval gates, or rollback path are unclear.')}
-
-{chr(10).join(f"- Warning: {warning}" for warning in (run_contract.get('warnings') or [])) if run_contract.get('warnings') else "- No run-contract warnings."}
-"""
-
-
-def markdown_table(rows: list[list[str]]) -> str:
-    if not rows:
-        return ""
-    escaped = [[str(cell).replace("|", "\\|") for cell in row] for row in rows]
-    header = "| " + " | ".join(escaped[0]) + " |"
-    divider = "| " + " | ".join("---" for _ in escaped[0]) + " |"
-    body = ["| " + " | ".join(row) + " |" for row in escaped[1:]]
-    return "\n".join([header, divider, *body])
-
-
-def first_bullets(text: str, limit: int = 4) -> list[str]:
-    items = bullet_items(text)
-    return items[:limit]
-
-
-def progress_payload(payload: dict[str, Any]) -> dict[str, Any]:
-    todo = payload.get("todo") or {}
-    todo_sections = todo.get("sections") or {}
-    current_checks = payload.get("active_bead_checks") or []
-    missing_checks = sum(1 for row in current_checks if row.get("status") == "missing")
-    failing_checks = sum(1 for row in current_checks if row.get("status") == "fail")
-    passing_checks = sum(1 for row in current_checks if row.get("status") == "pass")
-    readiness = payload.get("readiness") or {}
-    promotion = readiness.get("current_promotion") or {}
-    next_step = payload.get("next_step") or {}
-    next_details = next_step.get("details") or {}
-    state = payload.get("state_integrity") or {}
-
-    attention: list[str] = []
-    if missing_checks:
-        attention.append(f"{missing_checks} declared check(s) have no recorded evidence.")
-    if failing_checks:
-        attention.append(f"{failing_checks} declared check(s) are currently failing.")
-    for blocker in (promotion.get("blockers") or [])[:4]:
-        attention.append(str(blocker))
-    for warning in (next_step.get("warnings") or []):
-        text = str(warning)
-        if "adaptive depth" in text:
-            message = "Planning and proof depth need review before continuing."
-        elif "run contract" in text:
-            message = "Run contract details may be needed before this bead is accepted."
-        else:
-            message = text
-        if message not in attention:
-            attention.append(message)
-        if len(attention) >= 7:
-            break
-
-    stale_reports = [
-        str(warning).split(":", 1)[1].strip()
-        for warning in (state.get("warnings") or [])
-        if str(warning).startswith("generated report may be stale relative to latest evidence:")
-        and "PROGRESS.md" not in str(warning)
-    ]
-    if stale_reports:
-        attention.append("Some generated reports may be stale; refresh generated reports before reviewing them.")
-    for warning in (state.get("warnings") or []):
-        text = str(warning)
-        if text.startswith("generated report may be stale relative to latest evidence:"):
-            continue
-        if text not in attention:
-            attention.append(text)
-        if len(attention) >= 8:
-            break
-
-    return {
-        "generated_at": payload.get("generated_at"),
-        "source": "scripts/progress.py or scripts/os-health.py via scripts/os_compiler.py",
-        "current_work": {
-            "current_bead": payload.get("current_bead") or "missing",
-            "status": payload.get("current_bead_status") or "missing",
-            "build_lane": todo.get("build_lane") or "not recorded",
-            "active_feature_window": todo.get("active_feature_window") or "not recorded",
-            "primary_authority": todo.get("primary_authority") or "not recorded",
-            "done_when": first_bullets(str(todo_sections.get("Done When", ""))),
-            "next_step": next_details.get("plain_english_summary", next_details.get("recommended_action", "repair active state before continuing")),
-            "user_decision": next_details.get("user_decision", "repair state"),
-            "stop_if": next_details.get("stop_if", "stop if workflow, scope, evidence, or approval is unclear"),
-        },
-        "completion": {
-            "bead_status_counts": payload.get("bead_status_counts") or {},
-            "beads": [
-                {
-                    "bead_id": bead.get("bead_id") or "",
-                    "title": bead.get("title") or bead.get("rel_path") or "untitled",
-                    "status": bead.get("status") or "missing",
-                    "path": bead.get("rel_path") or "",
-                }
-                for bead in (payload.get("beads") or [])
-            ],
-        },
-        "proof": {
-            "declared_checks": len(current_checks),
-            "passing_checks": passing_checks,
-            "missing_checks": missing_checks,
-            "failing_checks": failing_checks,
-            "checks": current_checks,
-        },
-        "needs_attention": attention,
-        "boundaries": [
-            "Generated reports are evidence only.",
-            "Repair owner files first, then regenerate this report.",
-            "Active memory remains AGENT.md, DECISIONS.md, and tasks/todo.md.",
-        ],
-    }
-
-
-def render_progress_markdown(payload: dict[str, Any]) -> str:
-    progress = progress_payload(payload)
-    current = progress["current_work"]
-    completion = progress["completion"]
-    proof = progress["proof"]
-    counts = completion.get("bead_status_counts") or {}
-    checks = proof.get("checks") or []
-
-    status_rows = [["Status", "Count"]] + [[f"`{status}`", str(count)] for status, count in sorted(counts.items())]
-    bead_rows = [["Bead", "Status", "Path"]] + [
-        [
-            str(bead.get("title") or bead.get("bead_id") or "untitled"),
-            f"`{bead.get('status', 'missing')}`",
-            f"`{bead.get('path', '')}`",
-        ]
-        for bead in completion.get("beads", [])
-    ]
-    check_rows = [["Command", "Status", "Evidence"]] + [
-        [
-            f"`{row.get('command', 'missing')}`",
-            str(row.get("status", "missing")),
-            f"`{row.get('output')}`" if row.get("output") else "missing",
-        ]
-        for row in checks
-    ]
-    done_when = current.get("done_when") or []
-    attention = progress.get("needs_attention") or []
-
-    return f"""# PrecodeOS -- Generated Progress
-<!-- ANCHOR: progress -->
-
-> AUTHORITY: Generated user-facing progress snapshot for the current PrecodeOS workspace.
-> NOT_AUTHORITY: Active memory, task selection, product decisions, implementation plans, roadmap authority, review acceptance, bead transition approval, or proof by itself.
-> LOAD_WHEN: A user wants a short generated answer to where the work is and what appears complete; never as active session memory.
-> CLASS: generated
->
-> Generated from `scripts/progress.py` or `scripts/os-health.py`.
-> Generated by PrecodeOS, created by Dan Sears / Recode.
-> Do not use this file as active memory.
-> Working memory lives in `AGENT.md`, `DECISIONS.md`, and `tasks/todo.md`.
-
-Generated at: `{progress.get('generated_at')}`
-
-## Where You Are
-
-- Current bead: `{current.get('current_bead')}`
-- State: `{current.get('status')}`
-- Build lane: {current.get('build_lane')}
-- Active feature window: {current.get('active_feature_window')}
-- Primary authority: `{current.get('primary_authority')}`
-- What to do now: {current.get('next_step')}
-- User decision: `{current.get('user_decision')}`
-- Stop if: {current.get('stop_if')}
-
-## Done When
-
-{chr(10).join(f"- {item}" for item in done_when) if done_when else "- No current Done When bullets found."}
-
-## Completion Picture
-
-{markdown_table(status_rows) if len(status_rows) > 1 else "- No bead status counts found."}
-
-{markdown_table(bead_rows) if len(bead_rows) > 1 else "- No beads found."}
-
-## Proof Status
-
-- Declared checks: {proof.get('declared_checks', 0)}
-- Passing checks: {proof.get('passing_checks', 0)}
-- Missing checks: {proof.get('missing_checks', 0)}
-- Failing checks: {proof.get('failing_checks', 0)}
-
-{markdown_table(check_rows) if len(check_rows) > 1 else "- No declared active-bead checks found."}
-
-## Needs Attention
-
-{chr(10).join(f"- {item}" for item in attention) if attention else "- No compiled progress blockers or warnings."}
-
-## Boundaries
-
-- Generated reports are evidence only.
-- Repair owner files first, then regenerate this report.
-- Active memory remains `AGENT.md`, `DECISIONS.md`, and `tasks/todo.md`.
-"""
-
-
-def write_compiled_sidecars(root: Path, payload: dict[str, Any]) -> None:
-    write_json(root / "logs" / "authority-map.json", payload["authority_map"])
-    write_json(root / "logs" / "adapter-index.json", payload["adapter_index"])
-    write_json(root / "logs" / "shim-index.json", payload["shim_index"])
-    write_json(root / "logs" / "readiness.json", payload["readiness"])
-    write_json(root / "logs" / "orchestration-map.json", payload["intent_orchestration"])
-    write_json(root / "logs" / "workflow-map.json", payload["workflow_planning"])
-    write_json(root / "logs" / "long-horizon-map.json", payload["long_horizon_planning"])
-    write_json(root / "logs" / "goal-frame.json", payload["goal_frame"])
-    write_json(root / "logs" / "handoff-packet.json", payload["completion_handoff"])
-    write_json(root / "logs" / "next-step.json", payload["next_step"])
-    write_json(root / "logs" / "run-contract.json", payload["run_contract"])
-    write_yaml(root / "logs" / "run-contract.yaml", payload["run_contract"])
-    write_json(root / "logs" / "pattern-guidance.json", payload["pattern_guidance"])
-    write_json(root / "logs" / "progress.json", progress_payload(payload))
-    write_json(root / "logs" / "memory-index.json", payload["memory"])
-    (root / "logs" / "memory-index.md").write_text(render_memory_index_markdown(payload["memory"]), encoding="utf-8")
-    write_json(root / "logs" / "file-inventory.json", payload["file_inventory"])
-    (root / "logs" / "handoff-packet.md").write_text(render_handoff_packet(payload), encoding="utf-8")
-    (root / "PROGRESS.md").write_text(render_progress_markdown(payload), encoding="utf-8")
-    (root / "PRECODE-HELP.md").write_text(render_precode_help(payload), encoding="utf-8")
-    write_events_jsonl(root / "logs" / "os-events.jsonl", payload["events"])
+    payload["doctor_dashboard"] = build_doctor_dashboard(payload)
+    return payload

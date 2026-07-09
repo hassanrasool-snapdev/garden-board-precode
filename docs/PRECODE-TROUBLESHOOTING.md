@@ -9,12 +9,14 @@
 Creator: Dan Sears / Recode
 License: Apache-2.0
 Copyright: (c) 2026 Dan Sears / Recode
-Document version: v0.1.5
-Last updated: 2026-05-31
+Document version: v0.1.19
+Last updated: 2026-07-02
 
 ## Purpose
 
 Use this guide when PrecodeOS feels confusing or broken.
+
+This guide is the symptom lookup. The Recovery Protocol owns the full recovery contract, and the Support Runbook is for someone helping another user. Do not read all three as competing recovery authorities.
 
 The safe troubleshooting posture is:
 
@@ -29,6 +31,21 @@ This guide helps route common first-time issues. It does not approve destructive
 
 ## First Move
 
+If you do not know which symptom applies, say:
+
+```text
+I am stuck, help me.
+```
+
+The agent should respond with a prescriptive recovery path before editing:
+
+- restate the symptom in plain English, or say it is not known yet
+- make the first safe move explicit: stop implementation and diagnose before repair
+- name the likely owner surface, or say it is unknown until active memory and checks are inspected
+- run or recommend up to three read-only or advisory checks
+- give the next safe prompt or action
+- state forbidden actions: no delete, overwrite, regenerate, transition approval, rollback, setup/update mutation, or destructive command without explicit approval
+
 Ask the agent:
 
 ```text
@@ -40,6 +57,26 @@ If the agent cannot explain the current state, reload active memory if it exists
 ```text
 Load only AGENT.md, DECISIONS.md, and tasks/todo.md. Then explain the active bead, primary authority, files in play, checks, stop conditions, and blockers.
 ```
+
+For small repair claims, ask for stable-fix eligibility:
+
+```text
+Run next-step stable-fix eligibility and tell me the classification, required route, warnings, and why it is advisory only.
+```
+
+Use the result as routing help only. `eligible_stable_fix` can continue inside the current bead after recorded proof. `needs_evidence` needs verification. `recovery_repair` stays in the Recovery Protocol. `broader_change` needs release readiness, a PRD, or a normal bead. None of these classifications approve mutation, acceptance, release, rollback, transition, setup, or update behavior.
+
+Before editing a repair that appears eligible, ask for the Bugfix Spec Lane. The agent should name current behavior, expected behavior, unchanged behavior, owner file, root cause if known, fix approach, regression proof, and route decision. If the owner file, route, or proof path is unclear, stop before editing.
+
+If you can name the symptom but not the repair path, use the No-Engineer Fallback Prompt Pack in `tasks/reference/PROMPT-PATTERNS.md`. It covers agent-lost, checks-failed, app-will-not-start, approved-too-much, copied-wrong-files, and stop-or-continue moments. These prompts route back to the Recovery Protocol and do not approve edits, deletion, overwrite, regeneration, rollback, setup/update mutation, transition approval, app-code changes, secrets handling, external mutation, or destructive commands.
+
+If repeated tool failures, stale closeout evidence, generated refresh gaps, or memory/context warnings keep recurring, ask for Session Friction Review:
+
+```text
+Run python3 scripts/session-friction-check.py. Show repeated tool failures, missing failure categories, stale evidence, generated-refresh gaps, memory/context pressure, and any no-safe-evidence result. Treat the output as generated evidence only.
+```
+
+Session Friction Review does not repair anything, approve commands, create memory cards, edit owner files, choose tasks, approve PRDs, activate beads, or accept implementation. Use it to decide whether a human should create a command-pattern note, reviewed memory candidate, or protocol follow-up.
 
 ## Symptom Lookup
 
@@ -134,6 +171,9 @@ pwd
 git status
 find . -maxdepth 2 -type f | sort
 python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root>
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --preview-manifest
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --supervised-setup-plan
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --supervised-setup-plan --apply-supervised-setup --approve-action <SP-ID>
 ```
 
 Safe path:
@@ -141,6 +181,9 @@ Safe path:
 - name the package source and target project explicitly
 - stop setup until both folders are clear
 - use Bootstrap Confidence output to identify target kind, conflicts, missing dependencies, and the first safe next action
+- use the manifest dry-run preview to identify candidate copy, adaptation, preserve, exclusion, blocked, and deferred actions without mutating the target
+- use the supervised setup plan for action IDs, approval gates, exclusions, blockers, and validation steps before approving manual setup work
+- use supervised setup apply only for approved `review_copy_candidate` actions in empty or nearly empty targets
 - use `docs/PRECODE-GUIDED-SETUP.md` for copy groups and exclusions
 
 Do not copy files in either direction until source and target are unambiguous.
@@ -167,7 +210,7 @@ Do not put raw evidence inside `tasks/todo.md`, PRDs, beads, active memory, or P
 
 Likely causes:
 
-- copied `_maintainer/`, generated reports, generated logs, local editor state, caches, or secrets
+- copied private local planning material, generated reports, generated logs, local editor state, caches, or secrets
 - missed active memory, scripts, task structure, adapters, or owner files
 - used a bulk copy without file-group review
 
@@ -194,6 +237,7 @@ Likely causes:
 - missing active memory file
 - broken bead pointer
 - malformed bead or active work metadata
+- duplicate or mismatched `prd_id` / `bead_id`
 - copied stale state from another repo
 
 First check:
@@ -206,8 +250,13 @@ Safe path:
 
 - read the failure message
 - identify the owner file named by the failure
+- when the failure is a duplicate PRD or bead ID, run `python3 scripts/next-id.py prd` or `python3 scripts/next-id.py bead` to see the next monotonic free ID
 - repair the source file with the smallest safe edit
 - re-run validation
+
+`scripts/next-id.py` suggests only. It does not reserve an ID, rename files, update references, approve PRDs, activate beads, or mutate the repo.
+
+During support-assisted package refresh, duplicate PRD/bead IDs are a refresh blocker. Run `bootstrap-check.py --upgrade-preview` before copying package files, preserve the target project's existing PRDs/beads, and do not copy incoming package development PRDs or beads that collide with target IDs.
 
 Do not patch generated reports as a substitute for fixing active memory.
 
@@ -230,7 +279,7 @@ Safe path:
 
 - decide whether the warning is source truth, generated evidence, or a package-boundary issue
 - update `docs/PRECODE-PACKAGE-FILE-INVENTORY.md` when a new public file is intentional
-- keep `_maintainer/` and generated reports out of public setup instructions
+- keep private local planning material and generated reports out of public setup instructions
 
 Do not treat an advisory inventory warning as task selection or transition approval.
 
@@ -250,16 +299,19 @@ First checks:
 ```bash
 git status
 find . -maxdepth 2 -type f | sort
+python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root>
+python3 scripts/existing-repo-intake.py --source <precode-package-root> --target <target-project-root>
 ```
 
 Safe path:
 
 - name each conflict before editing
 - preserve existing project files
+- use Existing Repo Intake to summarize repo topology, app directories, stack, likely checks, sensitive surfaces, owner-file gaps, and conflicts
 - propose how existing facts map into Precode owner files
 - stop for approval before changing docs, CI, hooks, package files, or app code
 
-Do not flatten an existing project into the Precode package shape.
+Do not flatten an existing project into the Precode package shape. Existing Repo Intake output is evidence only; it does not approve copying, owner-file adaptation, check execution, PRD approval, bead activation, or app-code edits.
 
 ### Agent Starts Coding Before Setup Or Orientation Is Complete
 
@@ -312,6 +364,30 @@ Safe path:
 - use `revise`, `blocked`, or `manual_testing` when proof is missing
 
 Do not activate a next bead, rewrite history, or accept the bead just because Claude says the checkpoint passed. `bash scripts/checkpoint.sh` reports state; only explicit approval of `python3 scripts/bead-transition.py --approve` may promote the next bead.
+
+### Already-Implemented Bead Needs Reversal
+
+Likely causes:
+
+- the implemented behavior proved wrong, obsolete, or harmful after acceptance
+- a later owner-file decision superseded the old bead
+- the work needs a deliberate undo path, not casual cleanup
+
+First checks:
+
+```bash
+python3 scripts/completion-check.py
+git status --short
+```
+
+Safe path:
+
+- inspect the superseded bead, Closeout Evidence, recorded checks, and current owner file
+- name the reversal target, reversal reason, preserved behavior, checks, manual verification, and approvals still required
+- create or propose a separate reversal bead before implementation
+- record fresh proof and review before acceptance
+
+Do not reopen a `done` bead, delete evidence, rewrite transition logs, treat Git revert as proof, approve rollback, or mutate setup/update behavior. Git revert may be one implementation step inside an approved reversal bead, but it is not completion evidence by itself.
 
 ### Local App Will Not Start Or Loads Too Slowly
 
@@ -406,13 +482,24 @@ Do not let technical support become hidden product ownership.
 
 ## Script And Check Index
 
+This index is for setup, support, and recovery moments. Beginner daily work should stay with the Daily Cockpit command set first: `session-start.sh`, `next-step.py`, `loop-health.py`, `os-health.py`, and `record-check.sh`. Use this table when a symptom needs a narrower diagnostic command. Command output is evidence or guidance only; it does not approve repair, mutation, acceptance, transition, or task selection.
+
 | Command | Use it when | Remember |
 |---|---|---|
 | `bash scripts/validate-memory.sh` | Active memory, bead pointer, or setup validity is uncertain. | A failure means source state needs attention before work continues. |
 | `python3 scripts/file-inventory.py --check` | Public package files, new docs, copied files, or metadata are uncertain. | Inventory findings are advisory; they do not choose tasks. |
 | `python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root>` | First setup, source/target folder identity, copy groups, exclusions, conflicts, or first safe setup action are uncertain. | Read-only by default; output is evidence only and does not approve mutation. |
+| `python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --preview-manifest` | Source and target are clear enough to preview candidate setup actions before mutation. | Dry-run evidence only; not copy permission, install permission, release-channel metadata, package-manager behavior, rollback automation, hook setup, CI setup, active-memory edits, or app-code edits. |
+| `python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --supervised-setup-plan` | Source and target are clear enough to show a setup checklist before manual setup approval. | Setup-plan evidence only; not copy permission, owner-file adaptation approval, install permission, release-channel metadata, package-manager behavior, rollback automation, hook setup, CI setup, active-memory edits, or app-code edits. |
+| `python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --supervised-setup-plan --apply-supervised-setup --approve-action <SP-ID>` | Empty or nearly empty target setup has a reviewed copy action ID the user approves. | Copies only approved `review_copy_candidate` actions; not owner-file adaptation, existing-repo mutation, overwrite permission, hook setup, CI setup, app commands, app-code edits, release-channel metadata, package-manager behavior, rollback automation, or a CLI. |
+| `python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --existing-project-adaptation-plan` | Existing Repo Intake has been reviewed and the user needs an owner-file adaptation checklist. | Evidence only; not owner-file edit approval, copy permission, hook setup, CI setup, app commands, app-code edits, release-channel metadata, package-manager behavior, or rollback automation. |
+| `python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --upgrade-preview` | Target already has Precode active memory and package setup/update state needs comparison. | Evidence only; classifies package state, reports PRD/bead identity collisions, and does not approve package updates, dirty-file overwrites, owner-file adaptation, hooks, CI, release channels, package-manager behavior, or rollback automation. |
+| `python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --upgrade-preview --apply-upgrade-preview --approve-action <UP-ID>` | Existing Precode target has a missing package-owned file marked `review_package_copy_candidate` and the user approves that action ID. | Copies only approved missing package-owned files; refuses dirty/unknown package states, identity collisions, overwrites, owner-file adaptation, hooks, CI, app commands, app-code edits, release-channel metadata, package-manager behavior, and rollback automation. |
+| `python3 scripts/bootstrap-check.py --source <precode-package-root> --target <target-project-root> --recovery-guidance` | Setup is partial, confusing, or failed and support needs the next safe diagnostic path. | Guidance only; may recommend validation or preview commands but does not automate rollback, destructive cleanup, overwrites, hook setup, CI setup, or setup/update mutation. |
+| `python3 scripts/existing-repo-intake.py --source <precode-package-root> --target <target-project-root>` | Target already has app code, docs, CI, product history, or active work and needs the existing-app adoption branch. | Read-only by default; reports likely checks as future hints only and writes no target files. |
 | `bash scripts/session-start.sh` | Beginning or resetting a session. | It prints context and generated router guidance. |
-| `python3 scripts/next-step.py` | The user asks "what now?" | It is generated guidance, not approval. |
+| `python3 scripts/next-step.py` | The user asks "what now?" or whether a small repair looks stable-fix eligible. | It is generated guidance, not approval; stable-fix eligibility only routes the next decision. |
+| `python3 scripts/os-health.py` | Multiple warnings are confusing or the user asks why Precode is unhappy. | Refreshes OS Health and the Doctor Dashboard plain-English triage; diagnostics are evidence only, not task selection or approval. |
 | `python3 scripts/state-check.py` | Active bead or task state looks broken. | Repair source files before generated reports. |
 | `python3 scripts/files-in-play-check.py` | Scope may have widened or coding started too early. | It warns; it does not approve edits. |
 | `python3 scripts/workflow-check.py` | The path from setup, idea, PRD, bead, or repair is unclear. | Workflow advice is not task activation. |

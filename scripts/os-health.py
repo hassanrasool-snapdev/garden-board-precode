@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# Version: v0.1.9
-# Last updated: 2026-05-28
+# Version: v0.1.15
+# Last updated: 2026-06-23
 # Owner: PrecodeOS
 # Created by Dan Sears / Recode.
 # SPDX-License-Identifier: Apache-2.0
@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from os_compiler import compile_state, repo_root, write_compiled_sidecars, write_json
+from precode_doctor import render_doctor_dashboard_markdown
 
 
 HEALTH_JSON = "logs/os-health.json"
@@ -164,6 +165,12 @@ def render_markdown(payload: dict[str, Any]) -> str:
         "- `logs/memory-index.json`",
         "- `logs/memory-index.md`",
         "- `logs/file-inventory.json`",
+        "- `logs/work-graph.json`",
+        "- `logs/work-graph.md`",
+        "- `logs/build-attribution-ledger.json`",
+        "- `logs/build-attribution-ledger.md`",
+        "- `logs/team-collaboration-preview.json`",
+        "- `logs/session-friction-review.json`",
         "- `logs/local-hygiene-preview.json`",
         "- `logs/local-hygiene-preview.md`",
         "- `logs/os-events.jsonl`",
@@ -223,6 +230,18 @@ def render_markdown(payload: dict[str, Any]) -> str:
     local_hygiene = payload.get("local_hygiene") or {"status": "missing", "warnings": [], "details": {}}
     local_hygiene_warnings = local_hygiene.get("warnings") or []
     local_hygiene_details = local_hygiene.get("details") or {}
+    work_graph = payload.get("work_graph") or {"status": "missing", "warnings": [], "details": {}}
+    work_graph_warnings = work_graph.get("warnings") or []
+    work_graph_details = work_graph.get("details") or {}
+    work_graph_node_counts = work_graph_details.get("node_counts") or {}
+    work_graph_edge_counts = work_graph_details.get("edge_counts") or {}
+    build_attribution = payload.get("build_attribution") or {"status": "missing", "warnings": [], "details": {}}
+    attribution_warnings = build_attribution.get("warnings") or []
+    attribution_details = build_attribution.get("details") or {}
+    team = payload.get("team_collaboration") or {"status": "missing", "warnings": [], "details": {}}
+    team_warnings = team.get("warnings") or []
+    team_details = team.get("details") or {}
+    doctor_dashboard = payload.get("doctor_dashboard") or {}
 
     return f"""# PrecodeOS -- OS Health Report
 <!-- ANCHOR: os-health -->
@@ -242,6 +261,10 @@ Generated at: `{payload['generated_at']}`
 ## Summary
 
 {summary}
+
+## Doctor Dashboard
+
+{render_doctor_dashboard_markdown(doctor_dashboard)}
 
 ## Bead Status
 
@@ -354,10 +377,13 @@ Generated at: `{payload['generated_at']}`
 - Required planning depth: {bead_depth_details.get('required_planning_depth', 'unspecified')}
 - Autonomy level: {bead_depth_details.get('autonomy_level', 'unspecified')}
 - User decision: {bead_depth_details.get('user_decision', 'unknown')}
+- Shortest next action: {bead_depth_details.get('shortest_next_action', 'unknown')}
 - Stop if: {bead_depth_details.get('stop_if', 'unknown')}
+- Inferred defaults used: {bead_depth_details.get('inferred_defaults_used', False)}
 - Advisory only: {bead_depth_details.get('advisory_only', True)}
 
 {chr(10).join(f"- Warning: {warning}" for warning in bead_depth_warnings) if bead_depth_warnings else "- No first-pass adaptive-depth warnings."}
+{chr(10).join(f"- Reason: {reason}" for reason in (bead_depth_details.get('decision_reasons') or [])) if bead_depth_details.get('decision_reasons') else "- No first-pass adaptive-depth decision reasons."}
 
 ## Files In Play Guardrail
 
@@ -397,10 +423,8 @@ Generated at: `{payload['generated_at']}`
 
 - Status: {file_inventory.get('status', 'missing')}
 - Package inventory: `{file_inventory.get('package_inventory', file_inventory.get('canonical_inventory', 'missing'))}`
-- Maintainer inventory: `{file_inventory.get('maintainer_inventory', 'missing')}`
 - Documented docs: {file_inventory_counts.get('docs', 0)}
 - Scripts: {file_inventory_counts.get('scripts', 0)}
-- Maintainer docs: {file_inventory_counts.get('maintainer_docs', 0)}
 - Docs HTML files: {file_inventory_counts.get('docs_html', 0)}
 - Workflows: {file_inventory_counts.get('workflows', 0)}
 - Generated outputs tracked: {file_inventory_counts.get('generated_outputs', 0)}
@@ -421,6 +445,41 @@ Generated at: `{payload['generated_at']}`
 - Next safe action: {local_hygiene_details.get('next_safe_action', 'review candidates only')}
 
 {chr(10).join(f"- Warning: {warning}" for warning in local_hygiene_warnings) if local_hygiene_warnings else "- No first-pass local hygiene warnings."}
+
+## Work Graph
+
+- Status: {work_graph.get('status', 'missing')}
+- Current bead: `{work_graph_details.get('current_bead', 'missing')}`
+- Nodes: {sum(work_graph_node_counts.values()) if work_graph_node_counts else 0}
+- Edges: {sum(work_graph_edge_counts.values()) if work_graph_edge_counts else 0}
+- Advisory only: {work_graph_details.get('advisory_only', True)}
+
+{chr(10).join(f"- Warning: {warning}" for warning in work_graph_warnings) if work_graph_warnings else "- No first-pass work graph warnings."}
+
+## Build Attribution Ledger
+
+- Status: {build_attribution.get('status', 'missing')}
+- Entries: {attribution_details.get('entry_count', 0)}
+- Reviewed closeout entries: {attribution_details.get('reviewed_closeout_count', 0)}
+- Partial closeout entries: {attribution_details.get('partial_closeout_count', 0)}
+- Git-hint-only entries: {attribution_details.get('git_hint_only_count', 0)}
+- Missing attribution entries: {attribution_details.get('missing_attribution_count', 0)}
+- Advisory only: {attribution_details.get('advisory_only', True)}
+
+{chr(10).join(f"- Warning: {warning}" for warning in attribution_warnings) if attribution_warnings else "- No first-pass build attribution warnings."}
+
+## Team Collaboration Preview
+
+- Status: {team.get('status', 'missing')}
+- Current branch: `{team_details.get('current_branch', 'unknown')}`
+- Integration branch: `{team_details.get('integration_branch', 'not_configured')}`
+- Current bead: `{team_details.get('current_bead', 'missing')}`
+- One active bead per checkout: {team_details.get('one_active_bead_per_checkout', 'unknown')}
+- Owner-file impacts: {len(team_details.get('owner_file_impacts') or [])}
+- Re-entry risks: {len(team_details.get('re_entry_risks') or [])}
+- Advisory only: {team_details.get('advisory_only', True)}
+
+{chr(10).join(f"- Warning: {warning}" for warning in team_warnings) if team_warnings else "- No first-pass team collaboration warnings."}
 
 ## Tool Execution
 

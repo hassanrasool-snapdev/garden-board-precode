@@ -9,8 +9,8 @@
 Creator: Dan Sears / Recode
 License: Apache-2.0
 Copyright: © 2026 Dan Sears / Recode
-Document version: v0.1.8
-Last updated: 2026-05-29
+Document version: v0.1.22
+Last updated: 2026-06-29
 
 ## Purpose
 
@@ -19,16 +19,24 @@ The Product Definition Gate prevents an AI coding agent from turning vague inten
 It sits between the product reference layer and the execution bead layer:
 
 ```text
-workbook or local material -> Product Brief -> source intake -> gentle PRD ramp -> PRD shard -> FEATURES.md inventory -> Architecture Shaping when risk-triggered -> execution beads -> recorded evidence
+Idea -> Brief -> Packet -> Intake -> PRD -> Bead -> Proof -> Review -> Close
 ```
+
+This is the student journey spine, not a new start page. README remains the public compass, Daily Cockpit remains the student operating home, and this protocol owns the PRD gate inside that path.
+
+For first-time non-technical builders, this path may be invoked as the First PRD Walkthrough. The walkthrough is a discoverability layer over existing Product Ideation Workbook, Precode Idea Coach, Product Brief, Challenge And Clarity, Conviction Packet, Local Source Intake, and PRD shaping guidance. Brief means Product Brief after at most three high-level questions; Packet means reviewed Conviction Packet / Precode Ingestion Packet; Intake means Local Source Intake before PRD shaping. It does not draft or approve PRDs by itself, mutate owner files, create a roadmap or backlog, create or activate beads, compile features, or authorize implementation. Product Briefs, Conviction Packets, workbook output, research, and source summaries remain evidence only until reviewed conclusions are promoted through the normal PRD workflow.
 
 The PRD is not active memory. It is a destination document loaded only when defining or implementing the feature it owns.
 
 Execution beads are journey units derived from that destination. `tasks/todo.md` points to the active journey unit; the PRD may propose beads but must not activate them.
 
+Generated PRD HTML under `tasks/prds-html/` is a committed review convenience generated from `tasks/prds/*.md`. It can make PRD status, requirements, risks, blockers, bead proposals, approval state, PRD handoff readiness, and Acceptance Oracle Matrix review easier to inspect. Generated PRD pages may export a proposed Acceptance Oracle Matrix Markdown replacement block for manual application, but Markdown PRD shards remain canonical. Generated PRD HTML cannot approve PRDs, activate beads, choose tasks, accept implementation, write source Markdown, promote generated text, persist browser edits, or replace PRD shards.
+
 Use `PRODUCT.md` during product planning, PRD creation, PRD approval review, PRD amendment, or product drift checks. `PRODUCT.md` orients the product promise, users and jobs, strategy and non-goals, current bets, success signals, and design or voice pointers. It does not approve features, activate beads, or replace PRD shards.
 
 Use `tasks/reference/LOCAL-SOURCE-INTAKE-PROTOCOL.md` when the idea is sourced from local notes, docs, screenshots, chat summaries, issue exports, research files, or manual drafts.
+
+Use `tasks/reference/CANDIDATE-QUEUE-PROTOCOL.md` when the idea starts from `CANDIDATE-QUEUE.md`. A Candidate Queue entry may be cited in PRD `Source Inputs`, including product-value rating, themes, and near-bead sketch IDs when they helped shape the PRD, but it is evidence and origin trace only; it does not approve the PRD, compile requirements, reserve `B###` IDs, or authorize beads.
 
 Use `tasks/reference/CLIENT-ENGAGEMENT-INTAKE-PROTOCOL.md` when the source is a client PRD, existing codebase, frontend design handoff, Ember/backend plan, sprint plan, or repo-topology decision.
 
@@ -36,7 +44,11 @@ Use `tasks/reference/IDEA-TO-PRD-WORKFLOW.md` when the idea is rough, ambiguous,
 
 Use `tasks/reference/DECOMPOSITION-PROTOCOL.md` before deriving candidate beads or splitting approved feature work.
 
+Use `scripts/prd-handoff-readiness.py --prd <path>` when an approved PRD needs an advisory readiness packet before decomposition, design handoff, engineering handoff, or PRD review. The packet may summarize PRD status, requirement IDs, open questions, Acceptance Oracle coverage, candidate bead readiness, proof expectations, risks, owner protocols, blockers, and next safe action. It is generated evidence only: it does not approve the PRD, choose tasks, activate beads, accept implementation, mutate external tools, automate exports, create MCP behavior, create registries, create optional packs, or imply package-manager behavior.
+
 Use `tasks/reference/INTENT-ORCHESTRATION-PROTOCOL.md` when tracing source intent through PRD requirements, bead proposals, recorded evidence, and review decisions.
+
+Use `tasks/reference/WORKFLOW-SELECTION-PROTOCOL.md` for Plan Loop routing when the user explicitly wants to explore a feature angle before committing to PRD amendment, Architecture Shaping, Decomposition, candidate bead proposal, or activation. A Plan Packet is evidence only and does not approve the PRD, compile requirements, create beads, or authorize implementation.
 
 Use `tasks/reference/ARCHITECTURE-SHAPING-PROTOCOL.md` after PRD approval and before bead derivation when approved requirements imply auth, data model, API, integration, dependency, migration, external-service, multi-step workflow, or multi-system risk that should be visible to a non-technical builder before an AI coding agent plans implementation.
 
@@ -58,7 +70,8 @@ The PRD does not need to be large. It needs to be clear enough that a solo non-t
 - what the user can do after the change that they cannot do now
 - whether the work fits the product constitution in `PRODUCT.md`
 - how the agent translated the builder's intent into requirement IDs
-- how each requirement will be verified in plain English
+- how each requirement will be verified in plain English, including the evidence lane and recorded source when proof drift would matter
+- whether vague acceptance criteria can be clarified with optional EARS-style wording such as `WHEN [condition/event] THE SYSTEM SHALL [expected behavior]`
 - which risks require human approval
 - which source inputs are evidence and which facts have been promoted
 - whether project context or architecture boundaries are affected, explained without making the builder choose implementation internals
@@ -77,9 +90,13 @@ Discovery may be skipped only with an explicit reason, such as low risk, clear u
 
 ## Founder-Friendly Ramp
 
-For a net-new, rough product idea from a non-technical builder, do not begin by asking PRD, architecture, workflow, module, test, or owner-file questions. Start with the Product Ideation Workbook, then produce a non-authoritative Product Brief after at most three high-level product or business questions.
+For a net-new, rough product idea from a non-technical builder, do not begin by asking PRD, architecture, workflow, module, test, or owner-file questions. Start with First PRD Walkthrough, using Product Ideation Workbook and Precode Idea Coach as ordered steps, then produce a non-authoritative Product Brief after at most three high-level product or business questions. If the builder is still before repo setup or still building product confidence, produce a Conviction Packet before Local Source Intake instead of drafting a PRD.
 
-The Product Brief should name the product idea, intended user, painful before moment, better after moment, current workaround or evidence, assumptions, not-yet list, smallest useful version, and next best question.
+Use "First PRD Walkthrough" as the plain-language request for this ramp when the builder wants the shortest safe route from rough idea to PRD readiness. If the walkthrough produces a Conviction Packet, workbook output, notes, research, screenshots, or other source material, route that material through Local Source Intake before drafting the PRD. Human PRD approval remains required before feature compilation, decomposition, bead activation, or coding.
+
+The Product Brief should name the product idea, intended user, painful before moment, better after moment, current workaround or evidence, assumptions, primary hypothesis or learning target when useful, not-yet list, smallest useful version, and next best question.
+
+The Conviction Packet should name the strongest evidence, weakest assumption, hypothesis, guided research notes, first slice, smallest learning step, not-yet scope, sensitive surfaces, and recommended next Precode path. It is evidence only and must go through Local Source Intake before PRD shaping. It does not approve a PRD, owner-file edit, roadmap, backlog, bead, or coding.
 
 The agent owns the technical translation after the builder confirms the product story. Requirement IDs, acceptance-check matrices, architecture/project context impact, module/interface candidates, agent context contracts, and bead proposals are internal control surfaces unless the builder must approve a specific risk or tradeoff.
 
@@ -138,7 +155,7 @@ Ask only questions that can change product definition, risk, scope, or verificat
 
 When the idea may change product promise, target users, non-goals, current bets, success signals, or design and voice direction, load `PRODUCT.md` and check fit before drafting requirements.
 
-If the request comes from notes, docs, GitHub issues, research, screenshots, chat summaries, issue exports, or manual drafts, use the Local Source Intake Protocol and summarize those inputs in the PRD `Source Inputs` section. Source inputs are evidence, not authority.
+If the request comes from Candidate Queue entries, Candidate Queue shaping proposals, notes, docs, GitHub issues, research, screenshots, chat summaries, issue exports, or manual drafts, use the Local Source Intake Protocol and summarize those inputs in the PRD `Source Inputs` section. Source inputs are evidence, not authority.
 
 ### 1a. External PRD Normalization
 
@@ -176,16 +193,18 @@ Name:
 - existing terms reused from product docs, code, or reviewed memory
 - aliases the builder or users may say
 - avoid or confusing terms
-- UI, code, test, or module/interface examples that should use the same vocabulary
+- UI, code, test, docs, support, or module/interface examples that should use the same vocabulary
 - stale vocabulary that should remain historical evidence only
 
-If the shared language should survive beyond the PRD, propose a reviewed `project_glossary` memory card. Do not treat glossary memory as authority.
+If the shared language should survive beyond the PRD, propose a reviewed `project_glossary` memory card with source pointers, examples, freshness, and promotion owner when applicable. Do not treat glossary memory as authority, and do not use it to rename broadly without current owner-file review.
 
 ### 3. Frame Before Writing Requirements
 
 Use lightweight framing before requirements:
 
 - `Product Brief`: non-authoritative summary of the idea, user, before/after moment, evidence, assumptions, not-yet list, smallest useful version, and next best question
+- `Primary hypothesis / learning target`: testable belief or learning question that names the user or situation, pain or current workaround, expected behavior, supporting evidence, weakest assumption, and falsifier; evidence only, not PRD approval or implementation permission
+- `Hypothesis review status`: optional learning review label from `tasks/reference/HYPOTHESIS-REVIEW-PROTOCOL.md` such as `untested`, `tested`, `narrowed`, `killed`, `promoted`, `stale`, or `not applicable`; evidence only, not PRD approval, Candidate Queue ranking, bead activation, task selection, analytics requirement, or implementation permission
 - `Product Fit`: how the idea aligns with `PRODUCT.md`, or which product-constitution gap must be resolved
 - `Domain Language`: terms introduced, reused, rejected, or likely to shape UI/code/test names
 - `User Moment`: before/after description of what changes for the user
@@ -213,7 +232,56 @@ Move unresolved implementation-changing questions into the PRD `Open Questions` 
 
 When a question becomes a hard decision, record it in `DECISIONS.md` and point back to it from the PRD.
 
-### 6. Approve The PRD
+### 6. Run Requirements Gap And Conflict Review
+
+Before PRD approval, design promotion, bead derivation, or implementation, run an advisory requirements review when the PRD or spec is broad, ambiguous, source-heavy, user-facing, risky, or likely to hide edge cases.
+
+The review checks the requirement set as a whole, not just individual rows. It should identify:
+
+- requirement gaps
+- conflicting constraints
+- missing edge cases
+- unstated assumptions
+- vague or unverifiable acceptance oracles
+- stale or conflicting source inputs
+- owner-file follow-ups needed before implementation
+
+When an acceptance oracle is vague, the agent may suggest optional EARS-style phrasing: `WHEN [condition/event] THE SYSTEM SHALL [observable expected behavior]`. Use the pattern only when it makes verification clearer. Do not require EARS syntax, reject clear non-EARS acceptance criteria, change PRD table schema, treat the wording as proof, or treat the rewrite as PRD approval, implementation acceptance, bead activation, or implementation authority.
+
+Return questions and suggested fixes only. The review output is review input, not authority. It must not approve the PRD, rewrite owner files, create or activate beads, convert findings into implementation instructions, accept design promotion, or treat generated review text as proof.
+
+Use this stable output shape:
+
+```text
+Review target:
+Authority checked:
+Requirement gaps:
+Conflicts:
+Missing edge cases:
+Unstated assumptions:
+Acceptance weaknesses:
+Suggested owner-file updates:
+Stop conditions:
+Recommendation: revise | clarify | split | ready-for-human-approval-review | stop
+```
+
+Resolve implementation-changing findings before approval. Non-blocking concerns may remain only when they are explicitly named as non-blocking, moved to not-yet scope, or routed to a follow-up PRD amendment, owner-file update, architecture-shaping pass, review bead, or candidate bead.
+
+### 6a. Run PRD Quality Review Lane When The Draft Needs A Product-Quality Lens
+
+Use the PRD Quality Review Lane when a draft PRD looks structurally complete but still needs pre-approval review for user problem clarity, before/after moment, strategy fit, non-goals, assumptions, stale or conflicting inputs, acceptance quality, requirement-to-proof readiness, open questions, handoff readiness, or smallest first slice.
+
+The lane complements Requirements Gap And Conflict Review. Requirements Gap And Conflict Review catches requirement gaps, conflicts, missing edge cases, unstated assumptions, stale source inputs, weak acceptance oracles, and owner-file follow-ups. PRD Quality Review Lane reviews the draft PRD as a product-quality and handoff-readiness artifact.
+
+The lane output is advisory review input only. It must not approve the PRD, rewrite the PRD or owner files, create implementation tasks, activate beads, approve handoff, create scorecard authority, create checker authority, create generated proof, or replace human PRD approval.
+
+### 6b. Map Requirements To Proof
+
+Use the Acceptance Oracle Matrix to make proof expectations inspectable before bead work begins. Each important requirement should have an expected behavior, the narrowest useful automated or manual check, and the likely evidence location.
+
+When a requirement, bug behavior, or acceptance criterion is risky, easy to misunderstand, or likely to be reviewed later, name the evidence lane and recorded source that will prove it. This requirement-to-proof trace is advisory traceability, not a separate approval gate. Do not require enterprise trace tables for tiny work, and do not treat generated tests, generated properties, screenshots, browser notes, AI critique, generated reports, or matrix text as proof until the result is recorded or accepted through normal evidence paths.
+
+### 7. Approve The PRD
 
 Set status to `approved` only when:
 - goals and non-goals are clear
@@ -221,6 +289,8 @@ Set status to `approved` only when:
 - product-constitution fit has been checked when relevant
 - requirement IDs are stable
 - every requirement has an acceptance oracle
+- acceptance oracles are observable and testable, with optional EARS-style wording only where it improves clarity
+- requirements review gaps, conflicts, assumptions, and acceptance weaknesses are resolved or explicitly non-blocking
 - risk and permission gates are explicit
 - approval risks and sensitive surfaces are named
 - architecture/project-context impacts are known
@@ -229,7 +299,7 @@ Set status to `approved` only when:
 - the feature can be compiled into `FEATURES.md`
 - bead proposals are narrow enough to execute one logical unit at a time
 
-### 7. Compile Into `FEATURES.md`
+### 8. Compile Into `FEATURES.md`
 
 `FEATURES.md` remains the compiled feature inventory.
 
@@ -242,7 +312,7 @@ After PRD approval, update `FEATURES.md` with:
 Do not copy the whole PRD into `FEATURES.md`.
 Compile only the stable feature summary and functional requirements, not the full narrative shard.
 
-### 8. Shape Architecture Risk When Needed
+### 9. Shape Architecture Risk When Needed
 
 After PRD approval and feature compilation, run `tasks/reference/ARCHITECTURE-SHAPING-PROTOCOL.md` before bead derivation when the approved PRD touches auth, data models, APIs, integrations, dependencies, migrations, external services, multi-step workflows, or multi-system changes.
 
@@ -250,13 +320,15 @@ Architecture Shaping produces an evidence-only Architecture Brief. The brief may
 
 If shaping reveals product-changing technical risk, return to PRD amendment or blocking open questions. If shaping reveals durable architecture facts, promote them into the correct owner file before treating them as authority.
 
-### 9. Derive Beads
+### 10. Derive Beads
 
 Create beads from the approved PRD.
 
 Candidate beads must pass the Bead Decomposition Test before activation. If a proposal is too broad, has multiple authority owners, lacks verification, or mixes planning with implementation, mark it `not a bead yet` and keep shaping.
 
 Use `tasks/reference/WORKFLOW-SELECTION-PROTOCOL.md` if it is unclear whether the next artifact should be a PRD amendment, bead proposal, challenge-planning bead, review bead, unblocker bead, or state repair.
+
+If a Plan Packet exists, treat it as source evidence for the next owner workflow. Before PRD approval, it can inform PRD drafting, PRD amendment, Product Discovery, Candidate Queue, owner-file updates, or a stop decision, but it cannot propose beads. After PRD approval, it can inform Architecture Shaping or Decomposition, but candidate beads must still pass the Decomposition Protocol. Before candidate activation, it can challenge or refine the proposal, but it must not update `tasks/todo.md` or activate work.
 
 Use `tasks/reference/LONG-HORIZON-PLANNING-PROTOCOL.md` when approved PRDs have proposed or deferred work that should be reviewed without becoming active work.
 
@@ -275,7 +347,7 @@ Each bead must include:
 
 The PRD may propose beads, but `tasks/todo.md` and the bead transition command control which bead becomes active.
 
-### 9. Amend Carefully
+### 11. Amend Carefully
 
 If the PRD changes after beads exist:
 - add an amendment note in the PRD
@@ -301,6 +373,7 @@ A feature is ready for implementation when:
 - project-context and architecture impacts have an owning file or are explicitly none
 - product-constitution impacts have been checked when the work can change product direction
 - PRFAQ-lite or user-moment framing has prevented shallow solution-first requirements
+- requirements gap and conflict review has no unresolved implementation-changing findings
 - verification is known before code starts
 - the smallest first bead is identified and does not require multiple primary authority files
 - candidate beads pass the decomposition test or are explicitly marked `not a bead yet`
@@ -312,6 +385,7 @@ Stop before bead creation if:
 - requirement IDs are missing
 - acceptance checks are vague
 - non-goals are missing for broad work
+- requirements review finds unresolved gaps, conflicts, assumptions, edge cases, or acceptance weaknesses that change implementation scope
 - risks require a human decision
 - the feature would need route, schema, or security changes that have no owning authority file update
 

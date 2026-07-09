@@ -9,12 +9,14 @@
 Creator: Dan Sears / Recode
 License: Apache-2.0
 Copyright: © 2026 Dan Sears / Recode
-Document version: v0.1.7
-Last updated: 2026-05-30
+Document version: v0.1.16
+Last updated: 2026-06-29
 
 ## Purpose
 
 Local Source Intake helps a solo builder turn messy project material into trusted Precode artifacts without treating the raw material as authority.
+
+In the first-product spine, intake sits after the reviewed packet and before PRD shaping: `Idea -> Brief -> Packet -> Intake -> PRD -> Bead -> Proof -> Review -> Close`. A Conviction Packet / Precode Ingestion Packet can feed intake. A reviewed Conviction Packet / Precode Ingestion Packet can feed intake after a compact readiness self-check, but intake output still requires user review before PRD shaping, owner-file promotion, decomposition, bead activation, or coding. The self-check is advisory only. It does not approve a PRD, owner-file edit, roadmap, backlog, bead, or coding.
 
 The intake output is not the plan. It is a short, inspectable evidence summary that can feed:
 
@@ -42,12 +44,13 @@ When a project keeps raw source material in the repo, the default location is ro
 Supported source types include:
 
 - notes and markdown docs
+- Candidate Queue entries from `CANDIDATE-QUEUE.md`, including reviewed shaping fields, product-value ratings, themes, and near-bead sketches
 - text files and manual drafts
 - screenshots, wireframes, design images, frontend design files, Figma exports, and design-system notes
 - chat transcript summaries
-- GitHub, Linear, or issue-tracker exports
+- public GitHub feedback issues, package-bug issues, pull requests, Linear items, or issue-tracker exports
 - research notes and PDFs summarized by the user or agent
-- Product Ideation Workbook Precode Ingestion Packets, including Candidate Goal Frames
+- Reviewed Product Ideation Workbook Conviction Packets / Precode Ingestion Packets, including guided Precode Idea Coach outputs, builder lens notes, Challenge And Clarity findings, evidence-strength review, optional visible-iteration/MVE framing, Local Source Intake readiness self-check, and Candidate Goal Frames
 - user-provided implementation packets that bundle an ingestion packet, design files, and PRD-like notes
 - existing PRDs or product specs that need Precode review, amendment, or adaptation
 - existing codebases, repository snapshots, route trees, package manifests, tests, CI configs, and README conventions inspected read-only
@@ -70,9 +73,13 @@ Source inputs are evidence, not authority.
 
 Do not let local notes, screenshots, exports, or generated summaries drive active task selection directly. Promote only stable conclusions into the owning Precode file.
 
+Public GitHub feedback issues, package-bug issues, comments, labels, pull requests, reviews, checks, and project-board status are source evidence. They may inform intake, bug triage, PRD amendment, protocol updates, package docs, decisions, or candidate beads only after review. They must not choose roadmap direction, approve PRDs, activate beads, accept implementation, approve merge, approve package release, authorize GitHub mutation, or replace maintainer review.
+
 If raw source material conflicts with `PRODUCT.md`, `DECISIONS.md`, an approved PRD, the active bead, or another owner file, current owner files win until the user reviews and approves an amendment.
 
 Use `tasks/reference/WORKFLOW-SELECTION-PROTOCOL.md` when deciding whether source material should become intake evidence, PRD shaping, a challenge-planning bead, or a narrow execution bead.
+
+Use `tasks/reference/EXISTING-REPO-INTAKE-PROTOCOL.md` before Local Source Intake when the source material is an app repository that already has code, docs, CI, product history, or active work and PrecodeOS has not yet been safely adapted into it.
 
 Use `tasks/reference/CLIENT-ENGAGEMENT-INTAKE-PROTOCOL.md` when source material comes from a client engagement, existing repo, external PRD, Ember/backend handoff, sprint plan, or repo-topology decision.
 
@@ -106,7 +113,18 @@ Source summary:
 - Candidate requirements:
 - Candidate non-goals:
 - Candidate acceptance signals:
+- Primary hypothesis / learning target:
+- Hypothesis review status: `untested | tested | narrowed | killed | promoted | stale | not applicable`
+- Learning outcome:
+- Stale or untested signals:
+- Evidence strength:
+- Weakest assumption:
+- What would change our mind:
+- Smallest non-code learning step:
+- Local Source Intake readiness self-check:
 - Candidate Goal Frame:
+- Candidate Queue ID:
+- Candidate Queue status:
 - Design inputs:
 - Visual intent:
 - Screens, states, and user flows:
@@ -128,6 +146,8 @@ Use the design fields only when the source includes design files, screenshots, w
 
 Use the existing-codebase and external-plan fields only when the source includes a repository, codebase snapshot, backend plan, sprint plan, or implementation task list. Inspect those sources read-only during intake and treat conflicts with current code, active memory, approved current PRDs, or owner files as open questions or amendment candidates.
 
+Use `tasks/reference/HYPOTHESIS-REVIEW-PROTOCOL.md` when the intake question is specifically whether a hypothesis or learning target was tested, narrowed, killed, promoted, stale, or still untested. Hypothesis review status is evidence only; it does not approve product direction, approve PRDs, rank Candidate Queue entries, activate beads, choose tasks, require analytics, create a database, or promote findings automatically.
+
 ## Intake Workflow
 
 1. Identify the source type and why it matters.
@@ -138,7 +158,10 @@ Use the existing-codebase and external-plan fields only when the source includes
 6. If design files are present, summarize visual intent, screens, states, flows, interaction notes, responsive expectations, design-system constraints, accessibility concerns, and unresolved design decisions.
 7. Identify affected authority files.
 8. If an existing codebase or external plan is present, summarize repo topology, app directories, existing checks, implementation constraints, sprint-plan inputs, conflicts, and stale assumptions.
-9. Decide whether the next step is Goal Frame reaffirmation, PRFAQ-lite, PRD drafting, PRD amendment, design or architecture impact review, client engagement intake, decision logging, architecture/security/schema/API update, decomposition into candidate beads, a narrow unblocker, or no action.
+9. Name the primary hypothesis or learning target when source material includes a hunch, unproven assumption, discovery summary, Candidate Queue entry, or experiment claim.
+10. When the source includes learning evidence, classify the hypothesis review status as `untested`, `tested`, `narrowed`, `killed`, `promoted`, `stale`, or `not applicable`, and summarize the learning outcome without treating it as authority.
+11. Decide whether the next step is Candidate Queue update, Goal Frame reaffirmation, Product Discovery Validation, PRFAQ-lite, PRD drafting, PRD amendment, design or architecture impact review, client engagement intake, decision logging, architecture/security/schema/API update, decomposition into candidate beads, a narrow unblocker, defer, kill, or no action.
+12. Treat `scripts/candidate-queue.py --preview-import <path>` output as minimal queue capture only. It may park a title, source pointer, short summary, open questions, and privacy warning, but it does not replace Local Source Intake, approve promotion, or authorize coding.
 
 Stop before PRD drafting if the source material lacks:
 
@@ -146,6 +169,7 @@ Stop before PRD drafting if the source material lacks:
 - a before/after user moment
 - non-goals for broad work
 - enough evidence to write observable requirements
+- a testable hypothesis when worth-building uncertainty is material
 - an owner file for architecture, API, schema, security, or acceptance changes
 
 ## Promotion Path
@@ -154,6 +178,7 @@ Promote stable conclusions only after user review.
 
 | Intake finding | Destination |
 |---|---|
+| Parked intent that is not ready for source intake, PRD shaping, or decomposition | `CANDIDATE-QUEUE.md` |
 | Product promise, users and jobs, strategy, non-goals, current bets, success signals, design or voice pointers | `PRODUCT.md` |
 | Reviewed and reaffirmed product-level Goal Frame candidate | `PRODUCT.md` `## Goal Frame` section |
 | Product problem, users, goals, non-goals, requirements | `tasks/prds/*.md` |
@@ -187,6 +212,14 @@ Summarize stable facts, assumptions, conflicts, open questions, candidate requir
 ```
 
 ```text
+Use Local Source Intake on this Candidate Queue entry.
+Treat it as parked intent and source evidence, not authority.
+Tell me whether it should stay queued, move to Product Discovery, become a PRD draft or amendment, become a decision, update an authority file, route to decomposition review, defer, or be killed.
+Treat product-value rating as product value only and near-bead sketches as sketches only.
+Do not activate a bead or start coding.
+```
+
+```text
 Use Local Source Intake on this Candidate Goal Frame. Tell me whether it is stable, conflicting, incomplete, stale, or too task-like. Do not update PRODUCT.md until I reaffirm it.
 ```
 
@@ -212,6 +245,6 @@ Do not update authority files, approve or amend a PRD, create or activate beads,
 ```text
 Use Local Source Intake on this approved bootcamp PRD input and Student Experience Ingestion Packet.
 Treat the packet as context for bead creation, not permission to code.
-Summarize the target user, minimum value moment, core workflow spine, screens and states, reference artifacts, feedback gathered, open questions, candidate acceptance checks, affected owner files, and the next safe Precode action.
+Summarize the target user, minimum value moment, core workflow spine, Core Spine Gate status, screens and states, reference artifacts, feedback gathered, feedback still needed, open questions, candidate acceptance checks, affected owner files, and the next safe Precode action.
 If this is ready for implementation, propose one narrow core-spine bead and stop before activation or coding.
 ```

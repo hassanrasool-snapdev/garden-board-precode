@@ -1,0 +1,86 @@
+{
+  "checkpoint_root": "logs/os-checkpoints",
+  "clean": true,
+  "created_at": "2026-07-09T11:54:41.483083+00:00",
+  "files": [
+    {
+      "bytes": 610,
+      "path": ".github/copilot-instructions.md",
+      "sha256": "b4ee41bec4a04454dc5a1ce3043ef87185f243aa1e59d1260408331db820e856",
+      "source": "git_head"
+    },
+    {
+      "bytes": 798,
+      "path": "AGENTS.md",
+      "sha256": "75d22aaafdf30ac462cdca06954e3cd0232567332acb1137d218dbd9bf4a9fda",
+      "source": "git_head"
+    },
+    {
+      "bytes": 741,
+      "path": "CLAUDE.md",
+      "sha256": "c921788d4065b529be4e6f73a12ab305134582fc1f8306882b92cca0a1738650",
+      "source": "git_head"
+    },
+    {
+      "bytes": 743,
+      "path": "GEMINI.md",
+      "sha256": "c61284d776230ffea840bef764956498f686c47cb91b38be69cced8d5bccf3e2",
+      "source": "git_head"
+    },
+    {
+      "bytes": 3606,
+      "path": "adapters/ADAPTER-INDEX.md",
+      "sha256": "897e5254a69fb960e24f5ef00007e03d33e9ecbf072a599a95b002078067213a",
+      "source": "git_head"
+    },
+    {
+      "bytes": 2679,
+      "path": "adapters/ANTIGRAVITY.md",
+      "sha256": "1fc0d6052ffc2812243d8139f6d0fa97ac3c23264ea84ddc2cd249ea136b03d9",
+      "source": "git_head"
+    },
+    {
+      "bytes": 3653,
+      "path": "adapters/CLAUDE.md",
+      "sha256": "dec03ae8a661221f4a59e69061765d25831396480e9e1ceb7e6a945fb6240121",
+      "source": "git_head"
+    },
+    {
+      "bytes": 3403,
+      "path": "adapters/CODEX.md",
+      "sha256": "c65857ff16c7f477083bf745943fbc9081063d292eee8f054f690725387b956d",
+      "source": "git_head"
+    },
+    {
+      "bytes": 3643,
+      "path": "adapters/COPILOT.md",
+      "sha256": "849844e7726e828a6d2c45b186c3e864f0597bd5b7393436a4a3dce4571a721a",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 3116,
+      "path": "adapters/CURSOR.md",
+      "sha256": "bb4dda3516779b70669bb63b686159c2248dcabc627a804eee0890593f84a8af",
+      "source": "git_head"
+    },
+    {
+      "bytes": 2641,
+      "path": "adapters/GEMINI.md",
+      "sha256": "58d870cfddb00b6ec7c751790550b8f28276461886722e728f940b1e225a1642",
+      "source": "git_head"
+    }
+  ],
+  "from_head": true,
+  "git_head": "2fd694b7d95ba560e964eb555d84f2c6be60ecca",
+  "id": "20260709T115441Z-adapters",
+  "reason": "beta refresh - adapters/shims sync",
+  "rules": {
+    "append_only_evidence_not_restored": true,
+    "generated_evidence_not_source_truth": true,
+    "restore_requires_explicit_apply": true,
+    "source_files_only": true
+  },
+  "scope": "adapters",
+  "skipped": [],
+  "tool": "os-checkpoint"
+}

@@ -9,8 +9,8 @@
 Creator: Dan Sears / Recode
 License: Apache-2.0
 Copyright: © 2026 Dan Sears / Recode
-Document version: v0.1.20
-Last updated: 2026-05-30
+Document version: v0.1.39
+Last updated: 2026-06-30
 
 ## Start Here: You Are Not Just Prompting
 
@@ -45,18 +45,30 @@ For the philosophical anchor behind those choices, read `docs/PRECODE-MANIFESTO.
 
 > Plain-English term: “Precode” names the work before code: clarifying intent, context, decisions, language, proof, and approval. “OS” means the small operating layer around the agent and the repo, not a replacement for the agent, app, or builder judgment.
 
-### If You Only Have An Idea, Start With The Workbook
+This document is the educational bridge, not the operating home. Use `README.md` as the document compass, `docs/PRECODE-GUIDED-SETUP.md` for setup, and `docs/PRECODE-DAILY-COCKPIT.md` as the student operating home once PrecodeOS is in the project.
 
-If you are a non-technical builder starting with a net-new rough idea, use `tasks/templates/PRODUCT-IDEATION-WORKBOOK.md` before asking Precode to update `PRODUCT.md`, write a PRD, create beads, or code.
+### If You Only Have An Idea, Start With Research And Exploration
 
-The workbook is a thinking space. You can use Claude or Codex as a coach to research, challenge, and organize your idea, but the workbook itself is evidence, not authority. Its job is to produce a concise Precode Ingestion Packet that you can later bring into Local Source Intake, including a Candidate Goal Frame when your durable direction is clear enough to review.
+If you are a non-technical builder starting with a net-new rough idea, use First PRD Walkthrough before asking Precode to update `PRODUCT.md`, write a PRD, create beads, or code. The Product Ideation Workbook is the first worksheet inside that path, not a separate entry point.
+
+The workbook is a thinking space. You can use Claude Cowork, Claude, Claude Code, Codex, or another agent as a coach to research, challenge, and organize your idea, but the workbook itself is evidence, not authority. Its job is to produce a reviewed packet with Local Source Intake readiness self-check that you can later bring into Local Source Intake, including a Candidate Goal Frame when your durable direction is clear enough to review.
+
+This first step is about product thinking. Before a PRD exists, the builder is trying to build confidence in the idea space: who the product is for, what hurts today, what users do instead, what hypothesis or learning target is being tested, what evidence exists, what is still an assumption, and what the smallest useful MVP slice might be.
 
 After at most three high-level product or business questions, ask for a Product Brief. That gives you visible progress before the agent moves into deeper discovery or PRD shaping.
 
+Use First PRD Walkthrough when you want the shortest safe route from rough idea to PRD readiness. It is the same evidence-first path in plain language: Product Ideation Workbook and Precode Idea Coach as ordered steps, then Product Brief, Challenge And Clarity, Conviction Packet, Local Source Intake, and PRD shaping. It does not approve a PRD, create beads, update owner files, create a roadmap or backlog, or authorize coding.
+
+The first-product spine is: `Idea -> Brief -> Packet -> Intake -> PRD -> Bead -> Proof -> Review -> Close`.
+
+That means rough idea or messy notes become a Product Brief, then a reviewed packet, then Local Source Intake, then human-reviewed PRD shaping and approval, then candidate decomposition and one approved active bead, then recorded proof, human review, and closeout with explicit Close State.
+
 Use this path when you are still asking, "What am I really trying to build?"
 
+When the useful next step is not immediate PRD shaping or active bead work, use the Plan Mode Candidate Craft Loop: `Idea -> Plan Mode -> Candidate Queue -> Plan Mode -> Implementation Plan -> Approved Bead -> Build`. In Codex, use `/plan`; in Claude Code, use Plan Mode; in other agents, use an equivalent read-only planning mode. The first Plan Mode pass develops the candidate before it enters Candidate Queue. The second Plan Mode pass develops an implementation plan for a selected candidate. Neither pass authorizes coding, task selection, PRD approval, or bead activation.
+
 ```text
-Use the Product Ideation Workbook path first. Ask only high-level product or business questions at the start. After at most three questions, summarize progress as a Product Brief with the product idea, intended user, painful before moment, better after moment, current workaround or evidence, assumptions, not-yet list, smallest useful version, and next best question. Do not update PRODUCT.md, write a PRD, create beads, or start coding.
+Use First PRD Walkthrough for my rough idea. Start with the Product Ideation Workbook and Precode Idea Coach steps. Ask only high-level product or business questions at the start. After at most three questions, summarize progress as a Product Brief with the product idea, intended user, painful before moment, better after moment, current workaround or evidence, assumptions, primary hypothesis or learning target when useful, not-yet list, smallest useful version, and next best question. Then help me produce a reviewed Conviction Packet with the Local Source Intake readiness self-check and handoff prompt before Precode Local Source Intake. Do not update PRODUCT.md, write a PRD, create beads, or start coding.
 ```
 
 Skip the workbook for bugs, maintenance, approved PRD follow-through, narrow feature changes, and other work where the problem and scope are already clear.
@@ -67,8 +79,8 @@ Software is usually built through a set of repeatable stages. Teams may use diff
 
 | Stage | What it means | Who traditionally helped | What can go wrong if skipped | How Precode helps |
 |---|---|---|---|---|
-| Idea | A rough thought about something useful to build. | Founder, customer, product manager. | The agent codes a vague idea before the problem is clearly understood and well articulated. | Local Source Intake turns rough notes into facts, questions, and candidate requirements. |
-| Discovery validation | Checking whether the problem, current workaround, evidence, and riskiest assumption are real enough to justify PRD work. | Founder, product manager, researcher. | A polished PRD describes the wrong thing beautifully. | Product Discovery Validation produces a short Discovery Summary and advisory `proceed`, `pause`, `narrow`, or `kill` recommendation. |
+| Idea exploration | Researching and narrowing a rough thought into a user, painful before moment, current workaround, evidence, assumptions, and smallest useful slice. | Founder, customer, product manager, researcher. | The agent codes excitement, online research, or a feature pile before the builder has conviction. | Product Ideation Workbook, Product Brief, guided research/challenge, and Conviction Packet keep the idea as evidence before Local Source Intake. |
+| Discovery validation | Checking whether the problem, current workaround, primary hypothesis, evidence, and riskiest assumption are real enough to justify PRD work. | Founder, product manager, researcher. | A polished PRD describes the wrong thing beautifully. | Product Discovery Validation produces a short Discovery Summary and advisory `proceed`, `pause`, `narrow`, or `kill` recommendation. |
 | Product shaping | Deciding who it is for, what problem it solves, and what not to build yet. | Product manager, founder, designer. | Scope grows, the first version gets too big, or the wrong user moment is built. | `PRODUCT.md`, Idea-to-PRD, and PRD protocols force product fit, problem, non-goals, risks, and smallest useful version. |
 | Alignment | Reaching a shared design concept before writing a plan. | Founder, product manager, domain expert, engineer. | The PRD sounds polished but hides unanswered product, architecture, test, or approval decisions. | Alignment starts with plain product questions, summarizes a Product Brief, and lets the agent translate technical implications later. |
 | Requirements | Writing what the software should do in a way that can be checked. | Product manager, engineer, QA. | "Done" becomes a feeling instead of a testable outcome. | PRDs and beads connect requirements to checks and closeout evidence. |
@@ -115,7 +127,7 @@ Not every software idea needs the same process. Precode is safest when you choos
 
 | Project type | What usually matters most | Early risks | Start with |
 |---|---|---|---|
-| Rough idea with no product shape yet | Learning, narrowing, research, and confidence. | The agent turns excitement into code before the problem, user, evidence, current workaround, or smallest useful version is clear. | Product Ideation Workbook, Product Brief after at most three high-level questions, Product Discovery Validation when worth-building is uncertain, then Precode Ingestion Packet. |
+| Rough idea with no product shape yet | Learning, narrowing, research, and confidence. | The agent turns excitement into code before the problem, user, evidence, current workaround, or smallest useful version is clear. | First PRD Walkthrough, with Product Ideation Workbook, Product Brief after at most three high-level questions, guided research/challenge, Conviction Packet, then Local Source Intake. |
 | Durable intent, but no workflow chosen yet | Keeping direction visible without turning it into a task list. | A broad goal silently becomes backlog, roadmap, or implementation plan. | Goal Frame proposal or reaffirmation, then workflow selection. |
 | Personal tool | Speed, usefulness, simple data, low ceremony. | The tool grows into a product before privacy, data, or deployment choices are understood. | Local Source Intake or a small implementation bead. |
 | Small SaaS app | Accounts, permissions, database, reliability, support, deployment. | Auth, personal data, billing, emails, and production setup appear quickly. | Idea-to-PRD, then decomposition into small beads. |
@@ -126,8 +138,14 @@ Not every software idea needs the same process. Precode is safest when you choos
 
 If you are unsure, ask for workflow selection before coding.
 
+For a stable question about how PrecodeOS works or where a guide lives, ask docs help first:
+
 ```text
-I have a software idea but I am not sure what path it needs. Use Precode workflow selection and tell me whether this should start as local source intake, a PRD, a bead proposal, a challenge planning bead, or a small active task. Do not code yet.
+Use Ask Precode. Answer my stable PrecodeOS documentation question from README.md, docs/*.md, and relevant tasks/reference/*.md. Cite the source files. If my question depends on current project state or what to do next, route me to the right Precode workflow instead.
+```
+
+```text
+I have a software idea but I am not sure what path it needs. Use the Workflow Selection Skill and tell me whether this should start as local source intake, a PRD, a bead proposal, a challenge planning bead, review, repair, or a small active task. Make no edits and do not code yet.
 ```
 
 ## Your New Role As A Non-Technical Builder
@@ -162,7 +180,7 @@ Traditional software teams split work across roles. With Precode and AI agents, 
 | Product manager | The team builds the right thing for the right user. | PRDs, non-goals, before/after user moments, acceptance criteria. |
 | Designer | The experience makes sense to a real person. | Screenshots, user flows, manual verification, design review notes. |
 | Engineer | The code is correct, maintainable, and scoped. | Active bead, files in play, implementation checks, closeout evidence. |
-| Architect | The system shape can handle risk and future change. | Architecture docs, system design pattern guidance, project context. |
+| Architect | The system shape can handle risk and future change. | Architecture docs, system design pattern guidance, project context, and the simplest direct shape when no pattern is needed. |
 | QA | Done means proven, not guessed. | Recorded checks, browser checks, manual verification, review decision. |
 | DevOps | Releases, secrets, dashboards, and production are safe. | Deployment approval, external setup notes, scheduled audits, rollback thinking. |
 
@@ -178,14 +196,19 @@ Precode turns rough intent into verified work through a file-based path.
 
 ```text
 idea or notes
-  -> Product Ideation Workbook for net-new rough product ideas
+  -> First PRD Walkthrough for net-new rough product ideas
+  -> Product Ideation Workbook as the first worksheet inside that path
   -> Product Brief after at most three high-level questions
-  -> Precode Ingestion Packet
+  -> guided research/challenge
+  -> Conviction Packet / Precode Ingestion Packet
+  -> Design Canvas Input Prompt for a focused design-tool brief
   -> Experience design canvas for bootcamp visual core-spine work
   -> Student Experience Ingestion Packet for Claude Code handoff
+  -> Core Spine Gate and target-user feedback when feasible
   -> Candidate Goal Frame when durable intent needs orientation
   -> Product Discovery Validation when worth-building is uncertain
   -> Local Source Intake and reaffirmation
+  -> Plan Loop when one feature angle needs exploration before bead commitment
   -> product constitution fit check
   -> local source intake
   -> alignment / Product Brief
@@ -195,6 +218,7 @@ idea or notes
   -> active bead
   -> implementation
   -> recorded checks
+  -> Experience review / demo evidence when a prototype is shown
   -> review decision
   -> deployment or next bead
   -> diary and reviewed memory
@@ -203,12 +227,18 @@ idea or notes
 | Step | Plain-English meaning | What to ask |
 |---|---|---|
 | Idea or notes | You have something fuzzy, incomplete, or scattered. | "Summarize what is known, unknown, and risky." |
-| Product Ideation Workbook | You think through one product idea before Precode turns it into project material. | "Ask only high-level product or business questions at first." |
-| Product Brief | The agent shows early progress before deeper discovery or PRD shaping. | "After at most three questions, summarize the idea, user, before/after moment, evidence, assumptions, not-yet list, smallest useful version, and next best question." |
-| Precode Ingestion Packet | A concise packet from the workbook that Local Source Intake can review. | "Treat this as evidence, not authority." |
-| Student Experience Ingestion Packet | A bootcamp handoff packet combining the approved PRD input and Experience artifacts before Claude Code creates the core-spine bead. | "Create one Precode bead from this packet. Do not code until I approve it." |
+| First PRD Walkthrough | The single beginner-facing route from rough idea to PRD readiness. | "Use First PRD Walkthrough for my rough idea." |
+| Product Ideation Workbook | You think through one product idea as a worksheet step inside First PRD Walkthrough before Precode turns it into project material. | "Ask only high-level product or business questions at first." |
+| Product Brief | The agent shows early progress before deeper discovery or PRD shaping. | "After at most three questions, summarize the idea, user, before/after moment, evidence, assumptions, primary hypothesis or learning target when useful, not-yet list, smallest useful version, and next best question." |
+| Conviction Packet / Precode Ingestion Packet | A concise packet from the workbook that Local Source Intake can review, including primary hypothesis or learning target, strongest evidence, weakest assumption, MVP-ready first slice, not-yet list, and smallest learning step. | "Treat this as evidence, not authority." |
+| Design Canvas Input Prompt | A short prompt inside the Student Experience Ingestion Packet that turns approved product input, references, workflow examples, and not-yet boundaries into a design-tool brief. | "Focus the design canvas on the minimum workflow that gives the target user value." |
+| Student Experience Ingestion Packet | A bootcamp handoff packet combining the approved PRD input, Experience artifacts, Core Spine Gate, feedback status, and not-yet boundaries before Claude Code creates the core-spine bead. | "Create one Precode bead from this packet. Do not code until I approve it." |
+| Experience review / demo evidence | A lightweight post-prototype record of what was demoed, whether the minimum value moment worked, what feedback changed, and what remains uncertain. | "Treat this as evidence for the next decision, not automatic acceptance." |
 | Candidate Goal Frame | A reviewed-in-waiting direction extracted from the workbook. | "Tell me whether this is stable enough to reaffirm before updating PRODUCT.md." |
 | Product Discovery Validation | The agent checks evidence, current alternatives, assumptions, demand signals, and the smallest non-code learning step before PRD shaping. | "Recommend proceed, pause, narrow, or kill, but do not approve work." |
+| Hypothesis Review / Learning Loop | The agent reviews whether an existing hypothesis or learning target was untested, tested, narrowed, killed, promoted, stale, or not applicable. | "Tell me what was tested, what was learned, and the next safe Precode workflow. Do not approve product direction, rank candidates, create beads, require analytics, create a database, or code." |
+| Plan Mode Candidate Craft Loop | The agent slows down idea-to-candidate and candidate-to-implementation-plan decisions before work activates. | "Use Plan Mode first. Produce evidence only; do not approve PRDs, choose tasks, activate beads, or code." |
+| Plan Loop | The agent explores one post-intake or post-PRD feature angle before PRD amendment, Architecture Shaping, Decomposition, bead proposal, activation, or code. | "Produce a Plan Packet as evidence only." |
 | Goal Frame | Reviewed orientation for a durable goal before workflow selection. | "Use this only as advisory workflow context. Do not create tasks or approve work." |
 | Product constitution fit check | The agent checks whether the idea fits the product promise, users, non-goals, current bets, success signals, and design or voice. | "Use `PRODUCT.md` for planning context, not active work." |
 | Local source intake | The agent turns notes, docs, screenshots, or issues into evidence. | "Do not treat source material as authority." |
@@ -233,25 +263,31 @@ Use these prompts when you do not know what to say next.
 
 | Situation | Ask the agent |
 |---|---|
-| I only have a rough idea. | `Use the Product Ideation Workbook path first. Ask only high-level product or business questions. After at most three questions, summarize a Product Brief and one next best question. Do not update PRODUCT.md, write a PRD, create beads, or code.` |
-| I need to know if this is worth defining. | `Use Product Discovery Validation. Tell me the current workaround, strongest evidence, weakest assumption, smallest non-code learning step, and whether to proceed, pause, narrow, or kill. Do not write a PRD or code.` |
+| I want the shortest safe path from rough idea to PRD readiness. | `Use First PRD Walkthrough for my rough idea. Start with the Product Ideation Workbook and Precode Idea Coach steps, summarize a Product Brief after at most three high-level questions, challenge weak assumptions, produce a Conviction Packet and Local Source Intake handoff when ready, and treat all output as evidence only. Do not draft or approve a PRD, update owner files, create beads, choose tasks, or code.` |
+| I only have a rough idea. | `Use First PRD Walkthrough for my rough idea. Start with the Product Ideation Workbook step, ask only high-level product or business questions, summarize a Product Brief after at most three questions, and name one next best question. Do not update PRODUCT.md, write a PRD, create beads, or code.` |
+| I need to know if this is worth defining. | `Use the Product Discovery Interview Skill. Tell me the current workaround, primary hypothesis or learning target, strongest evidence, weakest assumption, smallest non-code learning step, and whether to proceed, pause, narrow, or kill. Do not write a PRD or code.` |
 | I have notes or an ingestion packet. | `Use Local Source Intake. Turn this into facts, assumptions, open questions, possible requirements, and risks. Treat the source as evidence, not authority. Do not code.` |
 | My workbook includes a Candidate Goal Frame. | `Use Local Source Intake on this Candidate Goal Frame. Tell me whether it is stable enough to reaffirm, but do not update PRODUCT.md.` |
 | My intent is durable, but I do not know the workflow yet. | `This sounds durable. Draft a Goal Frame for my review, but do not create tasks or start coding.` |
 | I have an old Goal Frame. | `Check whether this Goal Frame still matches the active PRD, active bead, and current evidence. Ask me to reaffirm it before using it for workflow guidance.` |
+| I want to develop an idea into a future candidate. | `Use Plan Mode for the Plan Mode Candidate Craft Loop. Develop the idea into a Plan Packet before any Candidate Queue entry. If I approve candidate capture, draft the queue entry as parked intent only. Do not approve a PRD, choose tasks, activate a bead, authorize implementation, or code.` |
+| I want to explore one feature angle before it becomes a bead. | `Use the Plan Loop on this feature angle before we commit it to PRD amendment, Architecture Shaping, Decomposition, a candidate bead, activation, or code. Use Plan Mode first and produce a Plan Packet as evidence only.` |
 | I need alignment before planning. | `Align this idea one high-level product or business question at a time. Include your recommended answer. After at most three questions, summarize a Product Brief. Do not write a PRD or plan until the design concept is shared.` |
-| I keep explaining the same terms. | `Use the Ubiquitous Language Protocol. Capture my terms, meanings, aliases, avoid terms, source pointers, and UI/code/test examples. Do not code.` |
+| I keep explaining the same terms. | `Use the Ubiquitous Language Protocol. Capture my terms, meanings, aliases, avoid terms, source pointers, freshness, and UI/code/test/docs/support/user-language examples. Do not code.` |
 | I need to know if this is worth building. | `Challenge this idea. Tell me the user problem, strongest reason to build it, biggest risk, and smallest useful test.` |
 | I do not know what to do next. | `Run python3 scripts/next-step.py and explain the generated recommendation without treating it as approval.` |
 | Help me find the smallest useful version. | `Find the smallest first version that teaches us something real without adding avoidable complexity.` |
 | Turn this into a PRD. | `Use the PRD protocol. Draft a beginner-readable destination PRD with problem, non-goals, before/after user moment, risks, verification evidence, agent-facing technical translation, and smallest first bead.` |
 | Break this into beads. | `Use the Decomposition Protocol. Propose vertical journey beads that each have one outcome, one primary authority, bounded files, checks, dependencies, delegation mode, test strategy, review context, complexity, required planning depth, autonomy level, and stop conditions.` |
 | Implement the active bead. | `Before editing, confirm the active bead, primary authority, files in play, checks, stop conditions, and what is out of scope.` |
+| Step away from a bounded agent task. | `Before I step away, confirm whether this bead is afk_candidate or bounded-afk. Show allowed actions, proof needed, approval required before risky actions, stop conditions, rollback or blocked escape, and re-entry evidence. Do not treat AFK metadata as approval.` |
+| Return after AFK work. | `I am back. Re-enter this bead safely: reload the active bead, primary authority, changed files, recorded checks, Run Contract if present, stop conditions, proof still missing, and approval still required. Recommend only continue, review, split, or block.` |
+| Return after teammate, cloud-agent, or PR work. | `Re-entry: review delegated work before continuing. Name the scope returned, changed files, checks and results, manual verification, approval still required, unresolved risks, external status evidence, forbidden actions not taken, and recommended next human action. Recommend only continue, review, split, block, or handoff.` |
 | Check for scope drift. | `Run python3 scripts/files-in-play-check.py and explain whether changed files are inside this bead or should become follow-up work.` |
 | Local files or logs look messy. | `Use Local Hygiene. Run the advisory check or dry-run preview and explain what is protected, generated evidence, cache, or cleanup candidate. Do not delete, archive, move, compact, or rewrite anything.` |
 | Prove this works. | `Run the relevant checks through record-check.sh and explain the evidence in plain English.` |
 | Help me decide if it is done. | `Run a completion check. Recommend accepted, revise, split, blocked, or stop based on recorded evidence and manual verification.` |
-| Prepare this for deployment. | `List the deployment, secret, dashboard, database, rollback, and approval steps. Do not deploy until I explicitly approve.` |
+| Prepare this for release. | `Use Release Readiness. List changed behavior, affected users, smoke evidence, browser or manual verification, docs freshness, rollback or blocked escape, post-release follow-up, and the exact approval needed before any release action. Do not deploy until I explicitly approve.` |
 | Record what we learned. | `Summarize learning diary candidates and propose memory cards for my approval. Do not make memory authority.` |
 
 For more prompts, use `tasks/reference/PROMPT-PATTERNS.md`.
@@ -282,6 +318,10 @@ Classify this bead's complexity, required_planning_depth, and autonomy_level. Th
 
 This keeps a typo fix from needing a full PRD while still making auth, payments, data, deployment, security, and multi-system work earn stronger planning and evidence.
 
+`afk_candidate` and `bounded-afk` are not permission slips. `afk_candidate` means the scoped bead may be safe to hand to an agent after context is loaded. `bounded-afk` means the work needs a tighter advisory Run Contract and a clear re-entry review. Small-team parallel work is separate: it needs branch/worktree isolation and coordinator review before merge or re-entry.
+
+When work comes back from a teammate branch/worktree, cloud agent, or pull request, use a Delegation Re-Entry Evidence Pack before continuing. The pack should name returned scope, changed files, checks and results, manual verification, approvals still required, unresolved risks, external status evidence, forbidden actions not taken, and the next human action. Agent summaries, PR status, CI, and review comments are evidence only; they do not accept implementation, approve merge, approve transition, or mutate external systems.
+
 ### Authority: Facts Live In The Right File
 
 Precode uses owner files so important facts are not scattered across chat. Product intent belongs in PRDs. Hard decisions belong in `DECISIONS.md`. Current execution belongs in `tasks/todo.md` and the active bead.
@@ -302,9 +342,11 @@ Show me the destination PRD and the next journey bead. Confirm the bead is a ver
 
 A Goal Frame preserves durable intent inside an existing owner file before workflow selection. It can say what you are aiming at, why now, what success would look like, what is out of scope, what approval gates matter, and when the goal needs reaffirmation.
 
-When the direction starts in the Product Ideation Workbook, the workbook should produce a Candidate Goal Frame first. Precode should run Local Source Intake, ask whether the candidate is stable enough to reaffirm, and only then update `PRODUCT.md` if you approve.
+When the direction starts in the Product Ideation Workbook, the workbook should produce a Conviction Packet first. If durable intent is clear, that packet may include a Candidate Goal Frame for review. Precode should run Local Source Intake, ask whether the candidate is stable enough to reaffirm, and only then update `PRODUCT.md` if you approve.
 
 It is not active memory, a backlog, a roadmap, a PRD approval, a bead transition, or permission to code.
+
+If a Goal Frame is stale, missing key fields, task-like, or broader than the file that owns it, stop before using it. Reaffirm it, revise it, retire it, split it, or route the changed intent to the right owner file first.
 
 ```text
 Use the Goal Frame only to explain workflow guidance. Do not activate or approve work.
@@ -330,6 +372,8 @@ Non-technical builders often know the business words before they know the softwa
 Use the Ubiquitous Language Protocol. Tell me the terms I introduced, what each means, aliases people may use, words to avoid, examples in UI/code/tests, and whether any term should become a reviewed project_glossary memory card.
 ```
 
+A project glossary is reviewed memory, not product truth. Ask for source pointers, freshness, examples, and a promotion owner when a term should become durable; then verify against the PRD, current code, active bead, and owner files before using the term to name UI, tests, modules, routes, docs, or support language.
+
 ### Evidence: Done Means Checked
 
 An agent saying "this should work" is not enough. Evidence is a recorded check, manual verification, screenshot, review decision, or closeout note tied to the bead.
@@ -354,7 +398,7 @@ Chat history is useful, but it is not durable project state. Precode stores dura
 
 `PRECODE-HELP.md`, `bash scripts/session-start.sh`, and `python3 scripts/next-step.py` now point at the same generated router decision. They can help you see whether the next human decision is continue, ask for missing info, ask for proof, review, approve transition, repair state, approval needed, or stop.
 
-`next-step.py` is the decisive generated "what now?" surface. It may also name one next protocol or mode to load and a rough context footprint so the agent does not read the whole Precode system when one owner file is enough.
+`next-step.py` is the decisive generated "what now?" surface. It may also name one next protocol or mode to load and a rough context footprint so the agent does not read the whole Precode system when one owner file is enough. Its machine-readable categories and key fields are regression-covered, but that stability is for orientation and adapters, not approval.
 
 They are not active memory, task selection, or approval. Before acting, return to active memory, the active bead, the primary authority file, and the user's explicit approval.
 
@@ -376,7 +420,7 @@ Use recovery when a file was moved or renamed, a generated report was edited or 
 
 When logs, caches, build output, generated files, or local clutter look confusing, use Local Hygiene instead of manually cleaning files.
 
-Local Hygiene v1 is advisory and dry-run only. It may classify files, but it must not delete, archive, move, compact, or rewrite files. Evidence is preserved; caches are disposable only when ignored and regeneratable.
+Local Hygiene is advisory and dry-run only. It classifies files as cleanup candidates, protected evidence, unexpected review items, or not-candidates, but it must not delete, archive, move, compact, or rewrite files. Evidence is preserved; caches are disposable only when ignored and regeneratable.
 
 ```text
 Use the Local Hygiene Protocol. Run python3 scripts/local-hygiene-check.py or python3 scripts/local-hygiene-dry-run.py and explain the result. Do not mutate files.
@@ -509,6 +553,14 @@ This seems sensitive. Stop and classify the approval gates, risks, checks, rollb
 Do not deploy, migrate, push, merge, change secrets, or update dashboards. First explain the exact action, expected effect, rollback path, and evidence we will record afterward.
 ```
 
+```text
+Use Release Readiness before shipping. Show the smoke path, browser or manual verification needed, docs freshness, rollback or blocked escape, known uncertainty, and post-release follow-up. Do not treat this as approval to deploy.
+```
+
+```text
+Prepare a Release Candidate Evidence Profile before any release decision. Show candidate label, release target, changed surfaces, affected users or workflows, recorded checks and results, smoke path and result, browser or manual verification status, docs or support freshness, rollback or blocked escape, known risks and remaining uncertainty, approvals still required, and decision state. Do not treat ready for human release decision as release approval.
+```
+
 ## How To Know If Work Is Actually Done
 
 There are levels of "done."
@@ -546,13 +598,21 @@ Use memory carefully:
 Search reviewed memory for what we have learned about this topic. Do not treat memory as authority. Tell me whether anything should be promoted to DECISIONS.md, a PRD, or another owner file.
 ```
 
+If memory search starts feeling too large or too weak, review readiness before asking for new retrieval infrastructure:
+
+```text
+Run python3 scripts/memory-check.py --retrieval-review --query "topic words". Treat the result as generated evidence only. Tell me whether we should stay filesystem-first, split or promote cards first, or run Extension Review before any backend work.
+```
+
 ## Common Beginner Failure Modes
 
 | Mistake | Why it hurts | Safer move |
 |---|---|---|
 | "Just code it." | The agent may build the wrong thing quickly. | Ask for intake, PRD, or workflow selection first. |
 | Skipping discovery for a broad, paid, or weakly evidenced idea. | The agent may write a convincing PRD for a problem that has no real pull. | Use Product Discovery Validation and ask for current workaround, evidence strength, riskiest assumption, and smallest non-code learning step. |
-| Treating workbook output as project truth. | Workbook notes may include guesses, research fragments, or unresolved choices. | Turn the workbook into a Precode Ingestion Packet and run Local Source Intake. |
+| Treating Plan Loop output as permission to code. | A Plan Packet can clarify the next path, but it is not PRD approval, a bead contract, task selection, or implementation permission. | Route the packet through PRD amendment, Architecture Shaping, Decomposition, Candidate Queue, Product Discovery, owner-file update, or stop. |
+| Treating a Candidate Queue entry or implementation plan as permission to code. | The Plan Mode Candidate Craft Loop separates candidate thinking from implementation planning and implementation planning from activation. | Use Plan Mode before candidate capture and again before implementation planning; then route through PRD, owner-file, Architecture Shaping, Decomposition, and approval gates before build. |
+| Treating workbook output as project truth. | Workbook notes may include guesses, research fragments, or unresolved choices. | Turn the workbook into a reviewed packet, run the readiness self-check, and use Local Source Intake before PRD shaping. |
 | Treating a Candidate Goal Frame as already approved. | Early direction can feel settled before Precode has checked stability, conflicts, and scope. | Run Local Source Intake and reaffirm before updating `PRODUCT.md`. |
 | Treating a Goal Frame as a task list. | Durable intent becomes hidden authority and can push the agent into stale work. | Reaffirm it, then use it only for workflow guidance. |
 | Vague feature request. | No one can prove whether it is done. | Ask for user problem, non-goals, and acceptance evidence. |
@@ -571,6 +631,4 @@ For the hard operating rules, use `docs/PRECODE-USER-GUIDE.md`.
 
 ## Where To Go Next
 
-For the canonical document compass, use `README.md`. If you are ready to operate a PrecodeOS repo, use `docs/PRECODE-USER-GUIDE.md`.
-
-Maintainer-local document history for this beginner software-building bridge lives in `_maintainer/CHANGELOG.md`; it is not public package authority.
+For the canonical document compass, use `README.md`. If you are ready to operate a PrecodeOS repo, use `docs/PRECODE-DAILY-COCKPIT.md` first, then `docs/PRECODE-USER-GUIDE.md` when you need the deeper operating manual.
